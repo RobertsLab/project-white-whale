@@ -3,12 +3,12 @@
 study_id: FALLET2022_MICROBIAL_TRANSGEN_WGBS
 accession: PRJNA609264
 part: null
-stage: fastq_staged
+stage: summarized
 profile: klone
 machine: klone
 claimed_by: STEVEN
 claimed_on: '2026-11-23'
-nextflow_run: null
+nextflow_run: intergalactic_chandrasekhar
 notes: null
 history:
 - stage: claimed
@@ -23,3 +23,19 @@ history:
   date: '2026-11-23'
   machine: klone
   note: 94 files, 916.3 GB, MD5 verified
+- stage: aligned
+  date: '2026-11-29'
+  machine: klone
+  note: 47 libraries aligned; median mapping 58.8%
+- stage: called
+  date: '2026-11-29'
+  machine: klone
+  note: CpG calls for 47 libraries (run intergalactic_chandrasekhar)
+- stage: qc_passed
+  date: '2026-11-29'
+  machine: klone
+  note: '46 of 47 libraries pass the QC gate; failed: SRR11244968'
+- stage: summarized
+  date: '2026-11-29'
+  machine: klone
+  note: summaries committed; 564 files on gannet
