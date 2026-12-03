@@ -1,0 +1,218 @@
+# Written by `whale record-run` from this study's qc_summary.tsv; read by the dashboard.
+study_id: FALLET2022_MICROBIAL_TRANSGEN_WGBS
+part: null
+generated_on: '2026-11-29'
+nextflow_run: intergalactic_chandrasekhar
+commit: 7290ea443a7236b10fb47d75527a4a68b67d3160
+genome_assembly: GCF_963853765.1
+chemistry: wgbs
+snp_mask:
+  mask_id: GCF_963853765.1.snpmask.v1
+  sha256: 3d59a6b3008b1dcddb227323ab8438f88c65a39602e3d1c40d64220a4d7d8895
+  cpgs_masked: 628253
+libraries: 47
+passed: 46
+failed:
+- sample_id: SRR11244968
+  reasons: conversion 97.461% < 98.0%
+qc:
+  mapping_pct:
+    n: 47
+    median: 58.8
+    mean: 57.55
+    min: 50.9
+    max: 60.9
+    sd: 2.83
+  duplication_pct:
+    n: 47
+    median: 5.67
+    mean: 6.21
+    min: 4.35
+    max: 11.62
+    sd: 1.65
+  conversion_pct:
+    n: 47
+    median: 99.07
+    mean: 99.01
+    min: 97.46
+    max: 99.27
+    sd: 0.28
+  cpgs_5x:
+    n: 47
+    median: 9378466.0
+    mean: 9381629.43
+    min: 8589569.0
+    max: 9704016.0
+    sd: 201776.49
+  mean_depth:
+    n: 47
+    median: 29.59
+    mean: 29.91
+    min: 16.66
+    max: 38.86
+    sd: 4.94
+cpg_methylation_pct:
+  n: 46
+  median: 11.62
+  mean: 11.95
+  min: 11.27
+  max: 14.97
+  sd: 0.74
+by_factor:
+- factor_id: isolation_source
+  column: isolation_source
+  reference_level: UV
+  levels:
+  - level: UV
+    n: 24
+    median: 11.61
+    mean: 12.04
+    min: 11.27
+    max: 14.97
+    sd: 0.88
+  - level: Exposed
+    n: 22
+    median: 11.62
+    mean: 11.85
+    min: 11.28
+    max: 13.07
+    sd: 0.56
+- factor_id: generation
+  column: generation
+  reference_level: F1
+  levels:
+  - level: F1
+    n: 23
+    median: 11.73
+    mean: 12.01
+    min: 11.28
+    max: 12.92
+    sd: 0.57
+  - level: F2
+    n: 23
+    median: 11.56
+    mean: 11.89
+    min: 11.27
+    max: 14.97
+    sd: 0.89
+- factor_id: dev_stage
+  column: dev_stage
+  reference_level: Larvae
+  levels:
+  - level: Larvae
+    n: 22
+    median: 12.49
+    mean: 12.49
+    min: 11.56
+    max: 14.97
+    sd: 0.76
+  - level: Juvenile
+    n: 24
+    median: 11.44
+    mean: 11.45
+    min: 11.27
+    max: 11.73
+    sd: 0.14
+- factor_id: isolate
+  column: isolate
+  reference_level: None
+  levels:
+  - level: Family_11
+    n: 22
+    median: 11.61
+    mean: 11.8
+    min: 11.27
+    max: 12.92
+    sd: 0.49
+  - level: Family_32
+    n: 24
+    median: 11.67
+    mean: 12.08
+    min: 11.28
+    max: 14.97
+    sd: 0.91
+by_condition:
+- condition: Exposed_F1_Juvenile
+  n: 6
+  median: 11.53
+  mean: 11.49
+  min: 11.28
+  max: 11.66
+  sd: 0.17
+- condition: Exposed_F1_Larvae
+  n: 5
+  median: 12.59
+  mean: 12.6
+  min: 12.46
+  max: 12.74
+  sd: 0.11
+- condition: Exposed_F2_Juvenile
+  n: 6
+  median: 11.39
+  mean: 11.42
+  min: 11.3
+  max: 11.59
+  sd: 0.11
+- condition: Exposed_F2_Larvae
+  n: 5
+  median: 11.85
+  mean: 12.03
+  min: 11.62
+  max: 13.07
+  sd: 0.6
+- condition: UV_F1_Juvenile
+  n: 6
+  median: 11.5
+  mean: 11.5
+  min: 11.3
+  max: 11.73
+  sd: 0.16
+- condition: UV_F1_Larvae
+  n: 6
+  median: 12.5
+  mean: 12.54
+  min: 12.31
+  max: 12.92
+  sd: 0.2
+- condition: UV_F2_Juvenile
+  n: 6
+  median: 11.41
+  mean: 11.41
+  min: 11.27
+  max: 11.56
+  sd: 0.12
+- condition: UV_F2_Larvae
+  n: 6
+  median: 12.27
+  mean: 12.72
+  min: 11.56
+  max: 14.97
+  sd: 1.35
+genes:
+  universe: 33331
+  min_cpgs: 5
+  gene_body:
+    covered_in_all: 32001
+    meth_pct:
+      n: 32001
+      median: 2.7
+      mean: 18.45
+      min: 0.23
+      max: 90.09
+      sd: 24.37
+    methylated_ge_50pct: 5963
+  promoter:
+    covered_in_all: 31118
+    meth_pct:
+      n: 31118
+      median: 0.92
+      mean: 5.43
+      min: 0.33
+      max: 93.68
+      sd: 11.98
+    methylated_ge_50pct: 689
+methylomes:
+  files: 564
+  bytes: 4420714274
+  on_data_host: true
+  url: https://gannet.fish.washington.edu/v1_web/project-white-whale/methylomes/FALLET2022_MICROBIAL_TRANSGEN_WGBS/
