@@ -17,25 +17,30 @@ catalogue is the seed of the new registry (see §4).
 
 ---
 
-## Status (2026-11-25)
+## Status (2026-12-13)
 
 Sections 1, 2 and 4–8 are the design. This section, §9 and §10 say how far it
 has been built; the live numbers are on the
 [dashboard](https://robertslab.github.io/project-white-whale/).
 
 - **Built and in use:** registry, claims, compute profiles (desktop, raven,
-  klone), the methylation workflow, reference bundle, C/T SNP mask v1,
-  gene-level tables, the shared DSS model, replication reports, sample
-  curation, the dashboard and three atlas pages, `whale mcp`, and the
+  klone), the methylation and RNA-seq workflows, reference bundle, C/T SNP
+  mask v1, gene-level tables, the shared DSS model, replication reports,
+  sample curation, the dashboard and three atlas pages, `whale mcp`, and the
   autopilot's deterministic tick.
-- **Backlog:** 8 of 21 studies merged as `summarized`, 3 in flight, 10
-  unclaimed (§4.2).
+- **Backlog:** 9 of 21 studies merged as `summarized`, 2 in flight, 10
+  unclaimed (§4.2). FALLET2022 merged on 2026-12-03 (46 of 47 pass), and
+  GAWRA2023's re-run with swapped mates on 2026-12-13 (239 of 246 pass, up
+  from 132).
 - **Goal 1:** first cross-study views are live (landscape, concordance, gene
   methylation classes), from per-gene tables only. Per-CpG and 1 kb tile
   tables, variance partitioning and genome tracks are not started.
-- **Goal 2:** the RNA-seq workflow is merged and tested on fixtures. No
-  study's RNA-seq has been run and no methylation × expression analysis
-  exists yet.
+- **Goal 2:** WANG2020_TIDAL_HEAT_WGBS has its same-animal RNA-seq quantified
+  and merged (PRJNA407831, run `cranky_pesquet`, 36 of 36 libraries pass).
+  No methylation × expression analysis exists yet.
+- **Klone:** since 2026-12-13 everything a run writes (work, references,
+  methylomes, Nextflow home and temp, Apptainer cache, logs) lives on
+  `/gscratch/srlab`, with one study running at a time (docs/compute_profiles.md).
 
 **Needs attention, in order:**
 
@@ -46,16 +51,19 @@ has been built; the live numbers are on the
    (run `elated_pesquet`, CpG methylation ~1.5 points high, conversion ~97%);
    its config now clips. Both feed the atlas, the DSS results and the
    replication verdicts, which must be re-derived afterwards.
-2. **Decide on SNP mask v2.** Mask v1 was called from ROBERTS2022 alone, at
-   half depth. §6.1 asks for the deepest studies.
-3. **Resolve the low QC pass rates** (§10, open decision 1):
-   GAWRA2023 132 of 246, PESTO2022 13 of 48, ROBERTSLAB2013 1 of 14.
-4. **Finish the in-flight studies:** ROBERTSLAB2013 (at `qc_passed` on Hete,
-   which has no gannet key), FALLET2022 (staged on klone), OUC2024_SEX_REVERSAL
-   (registered on raven).
-5. **Start Goal 2** with WANG2020_TIDAL_HEAT_WGBS, the only merged study with
-   same-animal RNA-seq, and claim the unclaimed studies that have RNA-seq
-   partners next.
+2. **Start Goal 2** on WANG2020 (§7.2 item 1), written so further studies
+   drop in. FALLET2022 is the next candidate: 35 of its 47 WGBS pools share a
+   BioSample with RNA-seq in the same BioProject.
+3. **Decide on SNP mask v2.** Mask v1 was called from ROBERTS2022 alone, at
+   half depth. §6.1 asks for the deepest studies: FALLET2022 (median 29.6×),
+   VALDIVIESO2025 (26.7×) and DECICOMP2025 (20.1×) are now merged.
+4. **Resolve the low QC pass rates** (§10, open decision 1): PESTO2022 13 of
+   48 and ROBERTSLAB2013 1 of 14. GAWRA2023 is largely resolved: its 7
+   remaining failures include 4 libraries at 2–3% mapping to check against
+   the deposit.
+5. **Finish the in-flight studies:** ROBERTSLAB2013 (at `qc_passed` on Hete,
+   which has no gannet key; PR #31, open since 2026-10-23) and
+   OUC2024_SEX_REVERSAL (registered on raven, PR #69).
 
 ---
 
@@ -210,28 +218,28 @@ The seed catalogue from the previous repository, the studies AREE had
 registered, and two SRA/ENA sweeps (2026-08, 2026-10) are now
 [`registry/backlog.tsv`](registry/backlog.tsv): **21 studies, about 4.5 TB of
 FASTQ**. `whale backlog` prints the current state of each; the table below is
-a snapshot from 2026-11-25. Where AREE has a YAML the `study_id` is kept so
+a snapshot from 2026-12-13. Where AREE has a YAML the `study_id` is kept so
 the two projects can cross-reference.
 
-**Merged (`summarized`), 8 studies**
+**Merged (`summarized`), 9 studies**
 
 | Study | BioProject | Chemistry | QC pass | Machine | Paired RNA-seq | Note |
 |---|---|---|---|---|---|---|
 | `WANG2014_FIRST_METHYLOMES_WGBS` | PRJNA173440 | WGBS | 4 / 4 | raven | related (PRJNA146329), not one-to-one | |
 | `ROBERTS2022_PH_PLOIDY_WGBS` | PRJNA682817 | WGBS | 24 / 24 | klone | none | **re-run needed** (non-directional libraries) |
-| `WANG2020_TIDAL_HEAT_WGBS` | PRJNA562805 | WGBS | 12 / 12 | klone | same animals (PRJNA407831) | first Goal 2 study |
+| `WANG2020_TIDAL_HEAT_WGBS` | PRJNA562805 | WGBS | 12 / 12 | klone | same animals (PRJNA407831), quantified, 36 / 36 | first Goal 2 study |
 | `WANG2023_TIDAL_TRANSGEN_WGBS` | PRJNA807732 | WGBS | 24 / 24 | raven | unknown | **re-run needed** (read 2 clipping) |
 | `PESTO2022_METHYLSEQ_WGBS` | PRJEB58545 | WGBS | 13 / 48 | klone | PRJEB58194, pairing unknown | conversion 90–97% in most libraries; factors not registered |
 | `VALDIVIESO2025_POMS_RS_EMSEQ` | PRJEB81880 | EM-seq | 40 / 40 | klone | none | |
 | `DECICOMP2025_POMS_AGE_EMSEQ` | PRJEB105019 | EM-seq | 57 / 60 | klone | none (metabolomics only) | |
-| `GAWRA2023_POMS_ADAPTATION_BSCAPTURE` | PRJEB60400 | bisulfite capture | 132 / 246 | klone | none | 114 libraries fail on mapping, most near 0.1% |
+| `GAWRA2023_POMS_ADAPTATION_BSCAPTURE` | PRJEB60400 | bisulfite capture | 239 / 246 | klone | none | 110 libraries deposited with mates exchanged, run with `swap_mates`; 4 unswapped libraries map at 2–3% |
+| `FALLET2022_MICROBIAL_TRANSGEN_WGBS` | PRJNA609264 | WGBS | 46 / 47 | klone | same BioProject; 35 of 47 pools share a BioSample | one library fails on conversion (97.5%) |
 
-**In flight, 3 studies**
+**In flight, 2 studies**
 
 | Study | BioProject | Stage | Machine | Note |
 |---|---|---|---|---|
 | `ROBERTSLAB2013_EPIGENOMICS_WGBS` | PRJNA213124 | `qc_passed` | Hete | 1 of 14 libraries passes (the deep male gonad library of Olson & Roberts 2014); kept as a single-sample study. The gill library is MBD-enriched. |
-| `FALLET2022_MICROBIAL_TRANSGEN_WGBS` | PRJNA609264 | `fastq_staged` | klone | 47 runs, 916 GB |
 | `OUC2024_SEX_REVERSAL_WGBS` | PRJNA917710 | `registered` | raven | RNA-seq partner PRJNA917707 |
 
 **Unclaimed, 10 studies**
@@ -457,9 +465,11 @@ anyone can re-run them without the FASTQ.
 
 **Status:** none of 1–5 is started. `workflows/rnaseq` and `whale
 fetch-rnaseq-samplesheet` / `record-rnaseq` exist (docs/rnaseq.md) and pass on
-fixtures. Of the eight merged studies only WANG2020 has same-animal RNA-seq;
-PESTO2022's pairing is unknown and the rest have none, so Goal 2 depends on
-the unclaimed studies with RNA-seq partners (§4.2). A pooled estimate "across
+fixtures, and WANG2020's RNA-seq is quantified and merged (36 of 36
+libraries). Of the nine merged studies, WANG2020 and FALLET2022 have
+same-animal RNA-seq (FALLET2022's not yet run); PESTO2022's pairing is
+unknown and the rest have none, so Goal 2 also depends on the unclaimed
+studies with RNA-seq partners (§4.2). A pooled estimate "across
 N studies" needs N of at least three or four.
 
 ---
@@ -494,17 +504,17 @@ N studies" needs N of at least three or four.
 
 ## 9. Phases
 
-The project started 2026-10-23. State as of 2026-11-25:
+The project started 2026-10-23. State as of 2026-12-13:
 
 | Phase | Deliverable | Done when | State |
 |---|---|---|---|
 | **0. Scaffold** | Repo layout, `whale` CLI, schemas, vocabularies, `start-study` / claims, CI with scope check, profiles | `whale validate-study` and `whale start-study --no-push` work on a stub; CI green | **Done** |
 | **1. Registry** | SRA/ENA sweep; backlog with sizes and RNA-seq partners; AREE YAMLs imported | Dashboard shows the full backlog | **Done** (21 studies; sweeps 2026-08 and 2026-10). Repeat the sweep before write-up. |
 | **2. Reference + pipeline** | Reference bundle, feature BEDs; pipeline end to end on PRJNA173440 and PRJNA682817; first SNP mask | Two studies `qc_passed`, methylomes on the data host | **Done**, with two debts: mask v1 comes from one half-depth study, and no CpG index is published |
-| **3. Klone** | Klone profile proven on a deep study (PRJEB81880) | Study merged as `summarized` | **Done** (six studies run on klone) |
-| **4. Backlog** | Every base-resolution study processed; enrichment tier through the MeDIP/MBD workflow | All studies `summarized` or `excluded` with a reason | **In progress**: 8 merged, 3 in flight, 10 unclaimed; 2 merged studies need re-runs; no enrichment study run yet |
+| **3. Klone** | Klone profile proven on a deep study (PRJEB81880) | Study merged as `summarized` | **Done** (seven studies run on klone) |
+| **4. Backlog** | Every base-resolution study processed; enrichment tier through the MeDIP/MBD workflow | All studies `summarized` or `excluded` with a reason | **In progress**: 9 merged, 2 in flight, 10 unclaimed; 2 merged studies need re-runs; no enrichment study run yet |
 | **5. Goal 1 analyses** | Atlas matrices, variance partitioning, core/variable classification, track hub, atlas pages | Pages render from committed tables; findings carry study counts | **Started**: gene-level landscape, concordance and classes are live. Tiles, per-CpG tables, variance partitioning and tracks not started |
-| **6. Goal 2 analyses** | RNA-seq on paired studies; the five regulation analyses; pooled estimates | Regulation pages render; each claim lists its supporting studies | **Workflow only**: no RNA-seq run, no analysis code |
+| **6. Goal 2 analyses** | RNA-seq on paired studies; the five regulation analyses; pooled estimates | Regulation pages render; each claim lists its supporting studies | **Started**: WANG2020's RNA-seq quantified and merged; no analysis code |
 | **7. Write-up** | Methods page, implementation-status table, manuscript draft from the site | — | Not started |
 
 Phases 4–6 overlap by design: analyses are rebuilt as each study merges.
@@ -516,24 +526,27 @@ In this order, since each later step reuses the earlier one's output:
 1. Re-run ROBERTS2022 (`--non_directional`; needs a non-preemptible klone
    partition or raven) and WANG2023 (clipped); `record-run`; re-run
    `whale differential` and `whale replicate` for both.
-2. Build SNP mask v2 from several deep, well-mapped studies if v1 proves
+2. First Goal 2 analysis (§7.2 item 1) on WANG2020, written so further
+   studies drop in.
+3. Build SNP mask v2 from several deep, well-mapped studies if v1 proves
    thin, then re-mask the gene tables of every study (§10, open decision 2).
-3. Check the GAWRA2023 libraries at ~0.1% mapping against the deposit, and
-   settle the gate policy for PESTO2022 (§10, open decision 1).
-4. Finish ROBERTSLAB2013, FALLET2022 and OUC2024_SEX_REVERSAL.
-5. Run RNA-seq for WANG2020 (PRJNA407831); then claim OUC2023_TRIPLOID_GONAD,
+4. Check GAWRA2023's four unswapped libraries at 2–3% mapping against the
+   deposit, and settle the gate policy for PESTO2022 (§10, open decision 1).
+5. Finish ROBERTSLAB2013 and OUC2024_SEX_REVERSAL.
+6. Curate FALLET2022's samples, register its claims, and run its RNA-seq
+   (same BioProject); then claim OUC2023_TRIPLOID_GONAD,
    OUC2025_VALGINOLYTICUS_GILL, OUC2024_GROWTH_STRAINS and
    PERPIGNAN2016_DIURON_PARENTAL together with their RNA-seq.
-6. Register PESTO2022's stage, generation and exposure factors so its 37
-   claims become testable; run `whale differential` for DECICOMP2025 and
-   GAWRA2023.
-7. Pool 1 kb tiles and per-CpG calls on gannet (§6.2), then variance
+7. Register PESTO2022's stage, generation and exposure factors so its 37
+   claims become testable; run `whale differential` for DECICOMP2025,
+   GAWRA2023 and FALLET2022.
+8. Pool 1 kb tiles and per-CpG calls on gannet (§6.2), then variance
    partitioning (§7.1 item 3).
-8. First Goal 2 analysis (§7.2 item 1) on WANG2020, written so further
-   studies drop in.
-9. Housekeeping: delete merged study and feature branches, prune worktrees,
-   bring `backlog.tsv` in line with the registrations, remove the old
-   downloader's `code/` leftovers.
+9. Housekeeping: prune worktrees, bring `backlog.tsv` in line with the
+   registrations, and decide on three leftover branches with one or two
+   unmerged commits each (`claude/ena-ncbi-download-strategy-49fb68`,
+   `claude/project-revamp-0aa148`, `copilot/fix-4`). Merged branches and the
+   old downloader's `code/` folder were removed on 2026-12-13.
 
 ---
 
@@ -579,8 +592,9 @@ Open:
 
 1. **QC gate policy for whole-study failures.** PESTO2022 fails the QC
    gate in 35 of 48 libraries (34 on the 98% conversion gate, one on mapping),
-   with unstated chemistry; GAWRA2023
-   passes 132 of 246. Options: keep the single gate and pool only what
+   with unstated chemistry; ROBERTSLAB2013 passes 1 of 14. (GAWRA2023, at
+   132 of 246, turned out to have 110 libraries with mates exchanged; it
+   passes 239 of 246 when they are swapped.) Options: keep the single gate and pool only what
    passes (current behaviour), or allow a recorded per-study gate with a
    quality flag. Affects how many samples the atlas rests on.
 2. **SNP mask v2.** Which studies to call it from, and whether every merged
