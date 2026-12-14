@@ -86,7 +86,8 @@
             }
           }
         },
-        "match_note": {"type": ["string", "null"], "description": "Why the groups are matched as they are, and what is left unmatched."}
+        "match_note": {"type": ["string", "null"], "description": "Why the groups are matched as they are, and what is left unmatched."},
+        "replicates_within": {"type": ["array", "null"], "items": {"type": "string"}, "minItems": 1, "description": "RNA-seq sample-sheet columns that split a matched group into cells of true replicates (for example origin), so expression noise is not inflated by differences between them."}
       }
     },
     "factors": {

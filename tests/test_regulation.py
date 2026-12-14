@@ -1,4 +1,5 @@
-"""Tests for `whale build-regulation` (src/whale/regulation.py) and promoter composition. No network access."""
+"""Tests for `whale build-regulation` (src/whale/regulation.py) and promoter composition. No network
+access: the transcript matrix is "fetched" from a file:// URL."""
 from __future__ import annotations
 
 import copy
@@ -11,15 +12,30 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
+from whale.checksums import sha256_file
 from whale.cli import main
 from whale.reference import (
     add_composition,
     composition,
     gene_info_path,
     promoter_composition,
+    tx2gene_path,
     write_gene_info,
+    write_tx2gene,
 )
-from whale.regulation import bins, build, oe_strata, ols, two_lines, write
+from whale.regulation import (
+    _cells,
+    adjusted_noise,
+    bins,
+    build,
+    isoform_entropy,
+    oe_strata,
+    ols,
+    opportunity_test,
+    partial_spearman,
+    two_lines,
+    write,
+)
 
 MASK = {"mask_id": "GCF_X.snpmask.v1", "sha256": "0" * 64, "cpgs_masked": 1}
 
@@ -104,6 +120,50 @@ def test_oe_strata_are_tertiles():
     assert s.tolist() == [0, 0, 1, 1, 2, 2, -1] and len(cuts) == 2
 
 
+def test_isoform_entropy_is_zero_for_one_dominant_isoform_and_one_for_equal_shares():
+    # gene 0: two isoforms, all in one (lib A) / equal (lib B); gene 1: one isoform; gene 2: too low
+    tx = np.array([[10.0, 5], [0, 5], [7, 7], [0.2, 0.2], [0.3, 0.3]])
+    h, k = isoform_entropy(tx, np.array([0, 0, 1, 2, 2]), 3)
+    assert k.tolist() == [2, 1, 2]
+    assert h[0].tolist() == pytest.approx([0.0, 1.0])
+    assert np.isnan(h[1]).all() and np.isnan(h[2]).all()
+
+
+def test_adjusted_noise_is_relative_to_genes_of_similar_mean():
+    rng = np.random.default_rng(3)
+    mean = np.exp(rng.uniform(1, 6, 3000))
+    sd = np.where(np.arange(3000) % 2 == 0, 0.6, 0.15)      # even genes noisier at every mean
+    tpm = mean[:, None] * np.exp(rng.normal(0, 1, (3000, 8)) * sd[:, None])
+    z = adjusted_noise(tpm)
+    assert np.nanmedian(z[::2]) > 0 > np.nanmedian(z[1::2])
+    assert np.isnan(adjusted_noise(tpm[:, :2])).all()        # fewer than MIN_REPLICATES libraries
+
+
+def test_partial_spearman_removes_a_shared_driver():
+    rng = np.random.default_rng(4)
+    driver = rng.normal(size=5000)
+    x, y = driver + rng.normal(0, 0.5, 5000), driver + rng.normal(0, 0.5, 5000)
+    r, n = partial_spearman(x, y, [driver])
+    assert n == 5000 and abs(r) < 0.05
+
+
+def test_opportunity_test_supports_less_methylation_more_noise():
+    rng = np.random.default_rng(5)
+    meth = rng.uniform(0, 100, 4000)
+    expr = rng.uniform(0, 8, 4000)
+    t = opportunity_test(meth, -meth / 50 + rng.normal(0, 0.5, 4000), expr)
+    assert t["verdict"] == "supported" and t["partial_rho"] < -0.5
+    assert [b["stratum"] for b in t["by_expression"]] == ["low", "mid", "high"]
+    assert opportunity_test(meth, rng.normal(size=4000), expr)["verdict"] == "no association"
+    assert opportunity_test(meth[:10], meth[:10], expr[:10])["verdict"] == "too few genes"
+
+
+def test_cells_split_libraries_by_replicate_columns():
+    sheet = [{"sample_id": "a", "isolate": "X"}, {"sample_id": "b", "isolate": "Y"}, {"sample_id": "c", "isolate": "X"}]
+    assert _cells(sheet, ["a", "b", "c"], ["isolate"]) == [["a", "c"], ["b"]]
+    assert _cells(sheet, ["a", "b", "c"], []) == [["a", "b", "c"]]
+
+
 # --------------------------------------------------------------------------- whole build
 
 GENES = [f"g{i}" for i in range(1500)]   # >= MIN_BIN_GENES per 10% bin
@@ -156,11 +216,31 @@ def repo(tmp_path, repo_root, filled_study):
     r = d / "rnaseq"
     r.mkdir()
     (r / "rnaseq_summary.yaml").write_text(yaml.safe_dump({"genome_assembly": "GCF_X", "nextflow_run": "run_r"}))
-    rlibs = ["R1", "R2", "R3", "R4", "R5"]
-    _tsv(r / "samplesheet.tsv", [{"sample_id": x, "temp": t} for x, t in zip(rlibs, ["0", "0", "6", "6", "24"], strict=True)])
+    rlibs = [f"R{i}" for i in range(1, 10)]
+    temps = ["0"] * 4 + ["6"] * 4 + ["24"]
+    _tsv(r / "samplesheet.tsv", [{"sample_id": x, "temp": t} for x, t in zip(rlibs, temps, strict=True)])
     (r / "qc_summary.tsv").write_text("sample_id\tqc_pass\n" + "".join(f"{x}\ttrue\n" for x in rlibs))
-    tpm = 2 ** (8 - ((pct - 60) / 25) ** 2) - 1
-    _gz(r / "gene_tpm.tsv.gz", [["gene_id", *rlibs], *[[g, *[round(t, 3)] * 5] for g, t in zip(GENES, tpm, strict=True)]])
+    base = 2 ** (8 - ((pct - 60) / 25) ** 2) + 1
+    rng = np.random.default_rng(7)
+    sd = 0.8 - 0.7 * pct / 100                           # less methylated genes vary more between libraries
+    tpm = base[:, None] * np.exp(rng.normal(0, 1, (len(GENES), len(rlibs))) * sd[:, None])
+    _gz(r / "gene_tpm.tsv.gz", [["gene_id", *rlibs], *[[g, *np.round(t, 3)] for g, t in zip(GENES, tpm, strict=True)]])
+    # two isoforms on every even gene, sharing at random: no relation to methylation
+    txs, t2g, txrows = [], [], []
+    for i, g in enumerate(GENES):
+        shares = [1.0] if i % 2 else [rng.uniform(0.1, 0.9)]
+        shares = shares if i % 2 else [shares[0], 1 - shares[0]]
+        for j, f in enumerate(shares):
+            txs.append(f"{g}.t{j}")
+            t2g.append((f"{g}.t{j}", g))
+            txrows.append([f"{g}.t{j}", *np.round(tpm[i] * f, 4)])
+    write_tx2gene(t2g, tx2gene_path(tmp_path, "GCF_X"))
+    host = tmp_path / "host"
+    _gz(host / "transcript_tpm.tsv.gz", [["transcript_id", *rlibs], *txrows])
+    (r / "rnaseq_manifest.tsv").write_text(
+        "sample_id\tfile\tbytes\tsha256\turl\n"
+        f"_study\ttranscript_tpm.tsv.gz\t1\t{sha256_file(host / 'transcript_tpm.tsv.gz')}\t"
+        f"{(host / 'transcript_tpm.tsv.gz').as_uri()}\n")
     info = [{"gene_id": g, "symbol": g.upper(), "description": "", "biotype": "protein_coding", "chrom": "c",
              "start": 0, "end": 9, "strand": "+"} for g in GENES]
     comp = {g: {"promoter_cpgs": 5, "promoter_gc": 0.4, "promoter_cpg_oe": 0.3 + i / 1500} for i, g in enumerate(GENES)}
@@ -173,15 +253,54 @@ def test_build_matches_groups_and_finds_the_bell(repo):
     assert data["excluded"] == []
     s = data["studies"][0]
     ctrl, heat = s["groups"]
-    assert (ctrl["methylation_libraries"], ctrl["rnaseq_libraries"]) == (2, 2)
+    assert (ctrl["methylation_libraries"], ctrl["rnaseq_libraries"]) == (2, 4)
     assert heat["methylation_libraries"] == 2                     # M5 failed QC
-    assert s["rnaseq_unmatched"] == 1                             # R5, the 24 h library
+    assert s["rnaseq_unmatched"] == 1                             # R9, the 24 h library
     assert s["pooled"]["gene_body"]["shape"]["shape"] == "bell"
     assert [x["stratum"] for x in s["pooled"]["promoter"]] == ["low", "mid", "high"]
     assert len(s["samples"]) == 4 and {x["group"] for x in s["samples"]} == {"ctrl", "heat"}
     assert s["pairing_note"] == "by treatment"
     row = tables["P2020_X_WGBS"][0]
     assert row["symbol"] == "G0" and "ctrl.gene_body" in row and "all.expr" in row
+
+
+def test_opportunity_noise_found_and_isoforms_unavailable_offline(repo):
+    data, tables = build(repo)                                    # no cache_dir: nothing fetched
+    s = data["studies"][0]
+    assert "offline" in s["opportunity"]["isoforms"] and s["opportunity"]["noise"] == ""
+    op = s["pooled"]["opportunity"]
+    assert op["isoforms"] is None
+    assert op["noise"]["verdict"] == "supported" and op["noise"]["partial_rho"] < 0
+    assert all(g["opportunity"]["noise"]["verdict"] == "supported" for g in s["groups"])
+    assert all(x["noise_partial_rho"] < 0 for x in s["samples"])
+    assert "all.noise" in tables["P2020_X_WGBS"][0] and "all.isoform_entropy" not in tables["P2020_X_WGBS"][0]
+
+
+def test_opportunity_isoforms_from_the_fetched_matrix(repo, tmp_path):
+    cache = tmp_path / "cache"
+    data, tables = build(repo, cache_dir=cache)
+    s = data["studies"][0]
+    assert s["opportunity"]["isoforms"] == "" and s["opportunity"]["multi_isoform_genes"] == 750
+    iso = s["pooled"]["opportunity"]["isoforms"]
+    assert iso["genes"] == 750 and iso["verdict"] == "no association"   # shares drawn at random
+    assert (cache / "P2020_X_WGBS.transcript_tpm.tsv.gz").exists()
+    assert tables["P2020_X_WGBS"][0]["isoforms"] == 2 and tables["P2020_X_WGBS"][1]["isoforms"] == 1
+    build(repo, cache_dir=cache)                                   # cached copy reused
+
+
+def test_transcripts_failing_their_checksum_are_not_used(repo, tmp_path):
+    (repo / "host" / "transcript_tpm.tsv.gz").write_bytes(b"tampered")
+    data, _ = build(repo, cache_dir=tmp_path / "cache")
+    assert "SHA-256" in data["studies"][0]["opportunity"]["isoforms"]
+
+
+def test_replicates_within_splits_noise_cells(repo):
+    path = repo / "registry" / "studies" / "P2020_X_WGBS.yaml"
+    s = yaml.safe_load(path.read_text())
+    s["paired_rnaseq"]["replicates_within"] = ["temp"]
+    path.write_text(yaml.safe_dump(s))
+    data, _ = build(repo)
+    assert [g["noise_cells"] for g in data["studies"][0]["groups"]] == [[4], [4]]
 
 
 def test_study_without_match_or_composition_is_left_out(repo):
@@ -207,6 +326,7 @@ def test_write_and_cli(repo, monkeypatch):
     assert json.loads(out.read_text())["tables"] == ["tables/regulation.P2020_X_WGBS.tsv.gz"]
     assert (repo / "out" / "tables" / "regulation.P2020_X_WGBS.tsv.gz").exists()
     monkeypatch.chdir(repo)
-    res = CliRunner().invoke(main, ["build-regulation", "--out", str(repo / "site_out")])
+    res = CliRunner().invoke(main, ["build-regulation", "--out", str(repo / "site_out"),
+                                    "--cache", str(repo / "cache")])
     assert res.exit_code == 0, res.output
     assert "bell" in res.output and (repo / "site_out" / "regulation.json").exists()

@@ -470,7 +470,12 @@ anyone can re-run them without the FASTQ.
 committed gene table. On WANG2020 gene-body methylation against expression is
 bell-shaped (Spearman rho 0.45 over 31,792 genes, peak near 65%, in every one of
 the 12 samples); promoter methylation barely tracks expression in any CpG o/e
-tertile (rho -0.01 to 0.13). Items 2–5 are not started. `workflows/rnaseq` and
+tertile (rho -0.01 to 0.13). A first test of the transcriptional-opportunity
+hypothesis (less methylation, more room for alternative transcription) is
+built on the same page, touching items 2 and 3. At equal expression, expression noise
+between replicate libraries falls with gene-body methylation (partial rho
+-0.33 over 21,168 genes, every sample). Isoform diversity does not (partial
+rho 0.004 over 8,424 multi-isoform genes). Items 4–5 are not started. `workflows/rnaseq` and
 `whale fetch-rnaseq-samplesheet` / `record-rnaseq` exist (docs/rnaseq.md), and
 WANG2020's RNA-seq is quantified and merged (36 of 36 libraries). Of the nine merged studies, WANG2020 and FALLET2022 have
 same-animal RNA-seq (FALLET2022's not yet run); PESTO2022's pairing is

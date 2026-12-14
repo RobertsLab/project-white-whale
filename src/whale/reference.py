@@ -396,6 +396,24 @@ def write_gene_info(rows: list[dict], path: Path) -> None:
             gz.write(("\t".join(str(r[c]).replace("\t", " ") for c in cols) + "\n").encode())
 
 
+def tx2gene_path(repo: Path, accession: str) -> Path:
+    """The committed transcript -> GeneID table for an assembly (`whale build-gene-info`)."""
+    return Path(repo) / "data" / "reference" / "gene_info" / f"{accession}.tx2gene.tsv.gz"
+
+
+def write_tx2gene(pairs: list[tuple[str, str]], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
+        gz.write(b"transcript_id\tgene_id\n")
+        for t, g in pairs:
+            gz.write(f"{t}\t{g}\n".encode())
+
+
+def read_tx2gene(path: Path) -> dict[str, str]:
+    with gzip.open(path, "rt") as fh:
+        return {r["transcript_id"]: r["gene_id"] for r in csv.DictReader(fh, delimiter="\t")}
+
+
 def read_gene_info(path: Path) -> dict[str, dict]:
     with gzip.open(path, "rt") as fh:
         return {r["gene_id"]: r for r in csv.DictReader(fh, delimiter="\t")}

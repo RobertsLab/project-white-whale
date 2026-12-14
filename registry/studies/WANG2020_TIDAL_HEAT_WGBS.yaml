@@ -50,7 +50,8 @@ paired_rnaseq:
     - label: "35 C, 6 h"
       methylation: {temperature: "H"}
       rnaseq: {temp: "35_6"}
-  match_note: "Matched by heat condition only, pooling both origins on each side: the RNA-seq names its two populations BYQ and LT, and nothing deposited says which is the intertidal and which the subtidal stock, so origin is not matched. Methylation C (before heating) goes with RNA-seq 35_0 and H (6 h at 35 C) with 35_6. The 12 RNA-seq libraries at 35_24 have no methylation counterpart and are left out."
+  match_note: "Matched by heat condition only, pooling both origins on each side: the RNA-seq names its two populations BYQ and LT, and nothing deposited says which is the intertidal and which the subtidal stock, so origin is not matched. Methylation C (before heating) goes with RNA-seq 35_0 and H (6 h at 35 C) with 35_6. The 12 RNA-seq libraries at 35_24 have no methylation counterpart and are left out. Expression noise is measured within each origin (isolate BYQ or LT, 6 libraries each per group), so the difference between origins does not count as noise."
+  replicates_within: [isolate]
 
 factors:
   - factor_id: origin

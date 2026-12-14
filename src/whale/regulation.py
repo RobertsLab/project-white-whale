@@ -6,7 +6,15 @@ quantified and a declared pairing:
 * gene-body methylation against expression, pooled by group and per sample. Expression is
   binned by methylation, and a two-lines test asks whether the relation is bell-shaped (rising,
   then falling) or monotonic;
-* promoter methylation against expression, split by the promoter's CpG observed/expected.
+* promoter methylation against expression, split by the promoter's CpG observed/expected;
+* the **transcriptional opportunity** hypothesis: that less methylated genes have more room for
+  alternative transcription. Two measures, each tested against gene-body methylation with the
+  gene's expression level held constant:
+    - isoform diversity: the normalized Shannon entropy of a gene's isoform shares in each
+      library (multi-isoform genes with TPM >= 1), from the transcript-level Salmon matrix;
+    - expression noise: the gene's squared coefficient of variation across replicate RNA-seq
+      libraries, taken relative to genes of similar mean expression (log2 CV^2 minus the median
+      of its expression stratum), within each cell of `paired_rnaseq.replicates_within`.
 
 Inputs, all committed on main:
 
@@ -17,6 +25,11 @@ Inputs, all committed on main:
 * data/studies/<ID>/genes/{gene_body,promoter}.{meth,calls,cpgs}.tsv.gz
 * data/studies/<ID>/rnaseq/{gene_tpm.tsv.gz,samplesheet.tsv,qc_summary.tsv}
 * data/reference/gene_info/<ASSEMBLY>.tsv.gz   promoter CpG o/e (`whale build-gene-info`)
+* data/reference/gene_info/<ASSEMBLY>.tx2gene.tsv.gz   transcript -> gene (`whale build-gene-info`)
+
+and one input that is not committed: the study's transcript_tpm.tsv.gz, fetched from the data
+host by the URL and SHA-256 in rnaseq/rnaseq_manifest.tsv and cached (`fetch_transcripts`).
+Without it the isoform measure is reported as unavailable, with the reason.
 
 The pairing is declared per group, never inferred. Libraries are matched by condition, not
 animal to animal, because no deposit here records which RNA-seq library came from which
@@ -41,14 +54,18 @@ import gzip
 import io
 import json
 import math
+import shutil
+import tempfile
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 import yaml
 
+from whale.checksums import sha256_file
 from whale.dashboard import GENE_MIN_CPGS, _git, summaries_on_main
-from whale.reference import gene_info_path, read_gene_info
+from whale.reference import gene_info_path, read_gene_info, read_tx2gene, tx2gene_path
 from whale.registry import load_studies
 
 CLASSES = ("gene_body", "promoter")
@@ -57,6 +74,12 @@ MIN_BIN_GENES = 100         # a bin can hold the breakpoint only with this many 
 EXPRESSED = 1.0             # log2(TPM + 1) >= 1, i.e. TPM >= 1
 OE_STRATA = ("low", "mid", "high")
 ALPHA = 0.05
+MIN_REPLICATES = 3          # libraries a replicate cell needs before its noise is used
+NOISE_MIN_TPM = 1.0         # mean TPM a gene needs in a cell to have a noise value
+NOISE_STRATA = 50           # expression strata the CV^2 trend is removed within
+ISOFORM_MIN_TPM = 1.0       # gene TPM a library needs before its isoform shares count
+EXPR_STRATA = ("low", "mid", "high")
+TRANSCRIPTS = "transcript_tpm.tsv.gz"
 
 
 class RegulationError(RuntimeError):
@@ -218,6 +241,173 @@ def oe_strata(oe: np.ndarray) -> tuple[np.ndarray, list[float]]:
     return s, [round(c, 3) for c in cuts]
 
 
+def partial_spearman(x: np.ndarray, y: np.ndarray, covs: list[np.ndarray]) -> tuple[float | None, int]:
+    """Spearman correlation of x and y with the covariates' ranks regressed out of both, and n."""
+    ok = ~np.isnan(x) & ~np.isnan(y)
+    for c in covs:
+        ok &= ~np.isnan(c)
+    n = int(ok.sum())
+    if n < len(covs) + 4:
+        return None, n
+    design = np.column_stack([np.ones(n)] + [_rank(c[ok]) for c in covs])
+
+    def resid(v):
+        r = _rank(v[ok])
+        beta, *_ = np.linalg.lstsq(design, r, rcond=None)
+        return r - design @ beta
+
+    rx, ry = resid(x), resid(y)
+    if rx.std() == 0 or ry.std() == 0:
+        return None, n
+    return float(np.corrcoef(rx, ry)[0, 1]), n
+
+
+def fisher_p(r: float | None, n: int, ncov: int = 0) -> float | None:
+    """Two-sided p of a (partial) correlation by Fisher's z."""
+    if r is None or n - 3 - ncov <= 0:
+        return None
+    if abs(r) >= 1:
+        return 0.0
+    return _p_two_sided(math.atanh(r) * math.sqrt(n - 3 - ncov))
+
+
+def isoform_entropy(tx_tpm: np.ndarray, gene_of_tx: np.ndarray, n_genes: int) -> tuple[np.ndarray, np.ndarray]:
+    """(genes x libraries normalized Shannon entropy of isoform shares, isoforms per gene).
+
+    gene_of_tx gives each transcript row's gene index (-1: not a gene of the table). Entropy is
+    H / ln(k) for a gene of k >= 2 isoforms: 0 when one isoform carries everything, 1 when all
+    share equally. NaN for single-isoform genes and where the gene's TPM is under ISOFORM_MIN_TPM.
+    """
+    keep = gene_of_tx >= 0
+    g, t = gene_of_tx[keep], tx_tpm[keep]
+    k = np.bincount(g, minlength=n_genes)
+    total = np.zeros((n_genes, t.shape[1]))
+    np.add.at(total, g, t)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        share = t / total[g]
+        plogp = np.where(share > 0, share * np.log(share), 0.0)
+    h = np.zeros((n_genes, t.shape[1]))
+    np.add.at(h, g, plogp)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = -h / np.log(k)[:, None]
+    out[(k < 2)] = np.nan
+    out[total < ISOFORM_MIN_TPM] = np.nan
+    return np.clip(out, 0.0, 1.0), k
+
+
+def adjusted_noise(tpm: np.ndarray) -> np.ndarray:
+    """Per gene, log2 CV^2 across the columns (replicate libraries) minus the median log2 CV^2 of
+    genes of similar mean (NOISE_STRATA quantile strata of log mean TPM). Positive: noisier than
+    genes expressed as highly. NaN under NOISE_MIN_TPM mean or with no variation."""
+    out = np.full(tpm.shape[0], np.nan)
+    if tpm.shape[1] < MIN_REPLICATES:
+        return out
+    mean, var = tpm.mean(1), tpm.var(1, ddof=1)
+    ok = (mean >= NOISE_MIN_TPM) & (var > 0)
+    if ok.sum() < NOISE_STRATA:
+        return out
+    cv2 = np.log2(var[ok] / mean[ok] ** 2)
+    lm = np.log2(mean[ok])
+    edges = np.quantile(lm, np.linspace(0, 1, NOISE_STRATA + 1)[1:-1])
+    stratum = np.digitize(lm, edges)
+    med = np.array([np.median(cv2[stratum == i]) if (stratum == i).any() else 0.0 for i in range(NOISE_STRATA)])
+    out[ok] = cv2 - med[stratum]
+    return out
+
+
+def _nanmean_rows(m: np.ndarray, min_frac: float = 0.5) -> np.ndarray:
+    """Row means ignoring NaN, NaN where fewer than min_frac of the columns have a value."""
+    if m.shape[1] == 0:
+        return np.full(m.shape[0], np.nan)
+    have = (~np.isnan(m)).sum(1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean = np.nansum(m, 1) / have
+    mean[have < max(1, math.ceil(min_frac * m.shape[1]))] = np.nan
+    return mean
+
+
+def binned(meth: np.ndarray, y: np.ndarray, width: int = BIN) -> list[dict]:
+    """Per methylation bin: genes, median and quartiles of y."""
+    out = []
+    for lo in range(0, 100, width):
+        hi = lo + width
+        s = (meth >= lo) & ((meth < hi) if hi < 100 else (meth <= hi))
+        row = {"lo": lo, "hi": hi, "genes": int(s.sum())}
+        if s.any():
+            q1, med, q3 = np.percentile(y[s], [25, 50, 75])
+            row.update(median=round(float(med), 4), q1=round(float(q1), 4), q3=round(float(q3), 4))
+        out.append(row)
+    return out
+
+
+def opportunity_test(meth: np.ndarray, y: np.ndarray, expr: np.ndarray, extra: list[np.ndarray] = ()) -> dict:
+    """Does y (isoform diversity or noise) fall as gene-body methylation rises, at equal expression?
+
+    Reports the plain Spearman rho, the partial rho with expression (and any extra covariates)
+    held constant, its p, the rho inside each expression tertile, and y binned by methylation.
+    "supported": partial rho significantly negative (less methylation, more opportunity).
+    """
+    covs = [expr, *extra]
+    ok = ~np.isnan(meth) & ~np.isnan(y) & ~np.isnan(expr)
+    for c in extra:
+        ok &= ~np.isnan(c)
+    if ok.sum() < 30:
+        return {"genes": int(ok.sum()), "verdict": "too few genes"}
+    rho = spearman(meth[ok], y[ok])
+    prho, n = partial_spearman(meth[ok], y[ok], [c[ok] for c in covs])
+    p = fisher_p(prho, n, len(covs))
+    cuts = np.percentile(expr[ok], [100 / 3, 200 / 3])
+    tert = np.digitize(expr[ok], cuts)
+    within = []
+    for i, name in enumerate(EXPR_STRATA):
+        s = tert == i
+        r = spearman(meth[ok][s], y[ok][s])
+        within.append({"stratum": name, "genes": int(s.sum()), "rho": None if r is None else round(r, 3)})
+    if prho is not None and p is not None and p < ALPHA:
+        verdict = "supported" if prho < 0 else "opposite"
+    else:
+        verdict = "no association"
+    return {"genes": int(ok.sum()), "rho": None if rho is None else round(rho, 3),
+            "partial_rho": None if prho is None else round(prho, 3),
+            "p": None if p is None else float(f"{p:.3g}"), "verdict": verdict,
+            "by_expression": within, "bins": binned(meth[ok], y[ok])}
+
+
+# --------------------------------------------------------------------------- transcripts
+
+def fetch_transcripts(repo: Path, study_id: str, cache_dir: Path | None) -> tuple[Path | None, str]:
+    """(path to the study's transcript_tpm.tsv.gz, "" or why it is unavailable).
+
+    The matrix is not committed: rnaseq_manifest.tsv gives its data-host URL and SHA-256. A cached
+    copy with the right checksum is used as is; otherwise it is downloaded and checked."""
+    d = Path(repo) / "data" / "studies" / study_id / "rnaseq"
+    manifest = d / "rnaseq_manifest.tsv"
+    if not manifest.exists():
+        return None, "no rnaseq_manifest.tsv"
+    row = next((r for r in _tsv(manifest) if r.get("sample_id") == "_study" and r.get("file") == TRANSCRIPTS), None)
+    if row is None:
+        return None, f"{TRANSCRIPTS} is not in rnaseq_manifest.tsv"
+    if cache_dir is None:
+        return None, "transcript matrix not fetched (offline)"
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    dest = cache_dir / f"{study_id}.{TRANSCRIPTS}"
+    if dest.exists() and sha256_file(dest) == row["sha256"]:
+        return dest, ""
+    try:
+        with tempfile.NamedTemporaryFile(dir=cache_dir, delete=False) as tmp, \
+                urllib.request.urlopen(row["url"], timeout=120) as res:
+            shutil.copyfileobj(res, tmp)
+        tmp_path = Path(tmp.name)
+    except OSError as e:
+        return None, f"could not fetch {TRANSCRIPTS}: {e}"
+    if sha256_file(tmp_path) != row["sha256"]:
+        tmp_path.unlink(missing_ok=True)
+        return None, f"{TRANSCRIPTS} from the data host does not match its SHA-256"
+    tmp_path.replace(dest)
+    return dest, ""
+
+
 # --------------------------------------------------------------------------- one study
 
 def _pct(meth, calls, cpgs, cols) -> np.ndarray:
@@ -238,7 +428,17 @@ def _units(sheet: list[dict], libs: list[str], shared_biosample: bool) -> dict[s
     return out
 
 
-def analyse(repo: Path, cand: dict, info: dict[str, dict]) -> tuple[dict, list[dict]]:
+def _cells(sheet: list[dict], libs: list[str], within: list[str]) -> list[list[str]]:
+    """The libraries split by the values of the `within` columns (one cell when none are given)."""
+    row = {r["sample_id"]: r for r in sheet}
+    out: dict[tuple, list[str]] = {}
+    for lib in libs:
+        out.setdefault(tuple(str(row.get(lib, {}).get(c, "")) for c in within), []).append(lib)
+    return list(out.values())
+
+
+def analyse(repo: Path, cand: dict, info: dict[str, dict], *, transcripts: Path | None = None,
+            transcripts_reason: str = "", tx2gene: dict[str, str] | None = None) -> tuple[dict, list[dict]]:
     """(the study's results, its per-gene rows)."""
     repo = Path(repo)
     sid = cand["study_id"]
@@ -267,11 +467,50 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict]) -> tuple[dict, list[d
     oe = np.array([float(info.get(g, {}).get("promoter_cpg_oe") or "nan") for g in genes])
     strata, cuts = oe_strata(oe)
 
-    def expression(cols: list[int]) -> np.ndarray:
-        e = logtpm[:, cols].mean(1) if cols else np.full(len(rgenes), np.nan)
+    def on_genes(v: np.ndarray) -> np.ndarray:
         out = np.full(len(genes), np.nan)
-        out[rows_in_rna >= 0] = e[rows_in_rna[rows_in_rna >= 0]]
+        out[rows_in_rna >= 0] = v[rows_in_rna[rows_in_rna >= 0]]
         return out
+
+    def expression(cols: list[int]) -> np.ndarray:
+        return on_genes(logtpm[:, cols].mean(1) if cols else np.full(len(rgenes), np.nan))
+
+    # transcriptional opportunity: isoform diversity per library, noise per replicate cell
+    within = list(reg["paired_rnaseq"].get("replicates_within") or [])
+    iso, n_iso, tx_col, iso_reason = None, np.zeros(len(genes)), {}, transcripts_reason
+    if transcripts is not None and not tx2gene:
+        iso_reason = "no tx2gene table for this assembly; run `whale build-gene-info`"
+    elif transcripts is not None:
+        txs, tlibs, txtpm = _matrix(transcripts)
+        gidx = {g: i for i, g in enumerate(genes)}
+        gene_of_tx = np.array([gidx.get(tx2gene.get(t, ""), -1) for t in txs])
+        iso, n_iso = isoform_entropy(np.nan_to_num(txtpm), gene_of_tx, len(genes))
+        tx_col = {lib: j for j, lib in enumerate(tlibs)}
+    log_k = np.where(n_iso >= 2, np.log(np.maximum(n_iso, 1)), np.nan)
+
+    def isoforms(libs_: list[str]) -> np.ndarray | None:
+        cols = [tx_col[x] for x in libs_ if x in tx_col]
+        return _nanmean_rows(iso[:, cols]) if iso is not None and cols else None
+
+    def noise_cells(libs_: list[str]) -> list[np.ndarray]:
+        out = []
+        for cell in _cells(rna_sheet, libs_, within):
+            if len(cell) >= MIN_REPLICATES:
+                out.append(on_genes(adjusted_noise(tpm[:, [rna_col[x] for x in cell]])))
+        return out
+
+    def noise(cells: list[np.ndarray]) -> np.ndarray | None:
+        return _nanmean_rows(np.column_stack(cells)) if cells else None
+
+    def opportunity(body: np.ndarray, expr: np.ndarray, iso_v, noise_v) -> dict:
+        return {"isoforms": opportunity_test(body, iso_v, expr, [log_k]) if iso_v is not None else None,
+                "noise": opportunity_test(body, noise_v, expr) if noise_v is not None else None}
+
+    def partial(x, y, expr, extra=()):
+        if y is None:
+            return None
+        r, _ = partial_spearman(x, y, [expr, *extra])
+        return None if r is None else round(r, 3)
 
     def level(meth_pct: np.ndarray, expr: np.ndarray) -> dict:
         ok = ~np.isnan(meth_pct) & ~np.isnan(expr)
@@ -292,7 +531,7 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict]) -> tuple[dict, list[d
 
     lib_col = {lib: j for j, lib in enumerate(libs)}
     rna_col = {lib: j for j, lib in enumerate(rlibs)}
-    groups, per_sample, used_rna = [], [], set()
+    groups, per_sample, used_rna, all_cells = [], [], set(), []
     gene_cols: dict[str, np.ndarray] = {}
     for m in reg["paired_rnaseq"]["match"]:
         label = m.get("label") or " / ".join(f"{v}" for v in m["methylation"].values())
@@ -309,10 +548,19 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict]) -> tuple[dict, list[d
         body = _pct(*tabs["gene_body"][2:], cols)
         prom = _pct(*tabs["promoter"][2:], cols)
         gene_cols[f"{label}.gene_body"], gene_cols[f"{label}.promoter"], gene_cols[f"{label}.expr"] = body, prom, expr
+        iso_g, cells = isoforms(rl), noise_cells(rl)
+        all_cells += cells
+        noise_g = noise(cells)
+        if iso_g is not None:
+            gene_cols[f"{label}.isoform_entropy"] = iso_g
+        if noise_g is not None:
+            gene_cols[f"{label}.noise"] = noise_g
         units = _units(wgbs_sheet, wl, shared)
         groups.append({"label": label, "methylation": m["methylation"], "rnaseq": m["rnaseq"],
                        "methylation_libraries": len(wl), "samples": len(units), "rnaseq_libraries": len(rl),
-                       "gene_body": level(body, expr), "promoter": promoter(prom, expr)})
+                       "noise_cells": [len(c) for c in _cells(rna_sheet, rl, within)],
+                       "gene_body": level(body, expr), "promoter": promoter(prom, expr),
+                       "opportunity": opportunity(body, expr, iso_g, noise_g)})
         for unit, ulibs in units.items():
             ub = _pct(*tabs["gene_body"][2:], [lib_col[x] for x in ulibs])
             lv = level(ub, expr)
@@ -320,7 +568,9 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict]) -> tuple[dict, list[d
                                "rho": lv["rho"], "shape": lv["shape"]["shape"],
                                "breakpoint": lv["shape"]["breakpoint"],
                                "left_slope": (lv["shape"].get("left") or {}).get("slope"),
-                               "right_slope": (lv["shape"].get("right") or {}).get("slope")})
+                               "right_slope": (lv["shape"].get("right") or {}).get("slope"),
+                               "isoform_partial_rho": partial(ub, iso_g, expr, [log_k]),
+                               "noise_partial_rho": partial(ub, noise_g, expr)})
 
     done = [g for g in groups if "gene_body" in g]
     pooled = None
@@ -330,9 +580,15 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict]) -> tuple[dict, list[d
         expr_all = expression([rna_col[x] for x in sorted(used_rna)])
         body_all = _pct(*tabs["gene_body"][2:], sorted(set(all_w)))
         prom_all = _pct(*tabs["promoter"][2:], sorted(set(all_w)))
+        iso_all, noise_all = isoforms(sorted(used_rna)), noise(all_cells)
         pooled = {"label": "all matched groups", "gene_body": level(body_all, expr_all),
-                  "promoter": promoter(prom_all, expr_all)}
+                  "promoter": promoter(prom_all, expr_all),
+                  "opportunity": opportunity(body_all, expr_all, iso_all, noise_all)}
         gene_cols["all.gene_body"], gene_cols["all.promoter"], gene_cols["all.expr"] = body_all, prom_all, expr_all
+        if iso_all is not None:
+            gene_cols["all.isoform_entropy"] = iso_all
+        if noise_all is not None:
+            gene_cols["all.noise"] = noise_all
 
     unmatched = sorted(set(rlibs) & rna_ok - used_rna)
     result = {
@@ -349,13 +605,20 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict]) -> tuple[dict, list[d
         "pooled": pooled,
         "samples": per_sample,
         "rnaseq_unmatched": len(unmatched),
+        "opportunity": {
+            "isoforms": "" if iso is not None else (iso_reason or "transcript matrix unavailable"),
+            "multi_isoform_genes": int((n_iso >= 2).sum()),
+            "replicates_within": within,
+            "noise": "" if all_cells else f"no replicate cell with at least {MIN_REPLICATES} RNA-seq libraries",
+        },
     }
     rows = []
     keys = list(gene_cols)
     for i, g in enumerate(genes):
         row = {"gene_id": g, "symbol": info.get(g, {}).get("symbol", ""),
                "promoter_cpg_oe": "" if np.isnan(oe[i]) else oe[i],
-               "oe_stratum": OE_STRATA[strata[i]] if strata[i] >= 0 else ""}
+               "oe_stratum": OE_STRATA[strata[i]] if strata[i] >= 0 else "",
+               "isoforms": int(n_iso[i]) if iso is not None else ""}
         for k in keys:
             v = gene_cols[k][i]
             row[k] = "" if np.isnan(v) else round(float(v), 3)
@@ -381,11 +644,18 @@ def headline(studies: list[dict]) -> list[str]:
         bell = sum(1 for x in s["samples"] if x["shape"] == "bell")
         line += f"; {bell} of {n} samples bell-shaped on their own"
         out.append(line)
+        for key, what in (("isoforms", "isoform diversity"), ("noise", "expression noise")):
+            t = (p.get("opportunity") or {}).get(key)
+            if t and t.get("partial_rho") is not None:
+                out.append(f"{s['study_id']}: {what} vs gene-body methylation at equal expression, "
+                           f"partial rho {t['partial_rho']} over {t['genes']:,} genes ({t['verdict']})")
     return out
 
 
-def build(repo: Path, *, repo_url: str = "", now: str | None = None) -> tuple[dict, dict[str, list[dict]]]:
-    """(regulation.json data, per-study gene rows)."""
+def build(repo: Path, *, repo_url: str = "", now: str | None = None,
+          cache_dir: Path | None = None) -> tuple[dict, dict[str, list[dict]]]:
+    """(regulation.json data, per-study gene rows). cache_dir holds fetched transcript matrices;
+    None skips fetching, and the isoform measure is then reported as unavailable."""
     repo = Path(repo)
     cands, excluded = candidates(repo)
     studies, tables = [], {}
@@ -396,7 +666,11 @@ def build(repo: Path, *, repo_url: str = "", now: str | None = None) -> tuple[di
             excluded.append({"study_id": cand["study_id"],
                              "reason": "gene_info has no promoter composition; run `whale build-gene-info`"})
             continue
-        result, rows = analyse(repo, cand, info)
+        asm = cand["summary"].get("genome_assembly") or ""
+        t2g_path = tx2gene_path(repo, asm)
+        tx2gene = read_tx2gene(t2g_path) if t2g_path.exists() else None
+        tx, why = fetch_transcripts(repo, cand["study_id"], cache_dir)
+        result, rows = analyse(repo, cand, info, transcripts=tx, transcripts_reason=why, tx2gene=tx2gene)
         studies.append(result)
         tables[cand["study_id"]] = rows
     data = {
@@ -405,6 +679,7 @@ def build(repo: Path, *, repo_url: str = "", now: str | None = None) -> tuple[di
         "repo_url": repo_url,
         "genome_assembly": studies[0]["genome_assembly"] if studies else None,
         "min_cpgs": GENE_MIN_CPGS, "bin": BIN, "min_bin_genes": MIN_BIN_GENES, "expressed_log2": EXPRESSED,
+        "min_replicates": MIN_REPLICATES, "noise_min_tpm": NOISE_MIN_TPM, "isoform_min_tpm": ISOFORM_MIN_TPM,
         "studies": studies,
         "excluded": excluded,
         "tables": [f"tables/regulation.{sid}.tsv.gz" for sid in tables],

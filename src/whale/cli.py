@@ -319,16 +319,20 @@ def fetch_reference_cmd(assembly, dest, rnaseq, plan_only, check_only):
               help="Skip the promoter CpG count, GC and CpG o/e columns (they need genomic.fna and features/promoters.bed).")
 def build_gene_info_cmd(assembly, gtf, no_composition):
     """Write data/reference/gene_info/<ACCESSION>.tsv.gz (GeneID, symbol, description, and promoter
-    composition when the bundle's FASTA is present) from the GTF; commit it."""
+    composition when the bundle's FASTA is present) and <ACCESSION>.tx2gene.tsv.gz from the GTF;
+    commit both."""
     from whale.reference import (
         ReferenceError,
         add_composition,
         build_gene_info,
+        build_tx2gene,
         default_bundle_dir,
         gene_info_path,
         promoter_composition,
         resolve_assembly,
+        tx2gene_path,
         write_gene_info,
+        write_tx2gene,
     )
 
     repo = _repo()
@@ -354,6 +358,10 @@ def build_gene_info_cmd(assembly, gtf, no_composition):
     out = gene_info_path(repo, acc)
     write_gene_info(rows, out)
     click.echo(f"Wrote {out}: {len(rows):,} genes{note}")
+    pairs = build_tx2gene(src)
+    t2g = tx2gene_path(repo, acc)
+    write_tx2gene(pairs, t2g)
+    click.echo(f"Wrote {t2g}: {len(pairs):,} transcripts")
 
 
 @main.command("fetch-fastq")
@@ -696,14 +704,19 @@ def build_atlas_cmd(out, remote):
 @main.command("build-regulation")
 @click.option("--out", default=None, type=click.Path(file_okay=False), help="Default: site/atlas/data.")
 @click.option("--remote", default="origin", show_default=True)
-def build_regulation_cmd(out, remote):
+@click.option("--cache", default=None, type=click.Path(file_okay=False),
+              help="Where fetched transcript matrices are kept. Default: ~/.cache/whale/regulation.")
+@click.option("--offline", is_flag=True, help="Fetch nothing; the isoform measure is then left out.")
+def build_regulation_cmd(out, remote, cache, offline):
     """Relate gene methylation to expression in the merged studies with paired RNA-seq (PLAN.md §7.2,
-    analysis 1) and write the page's data (site/atlas/regulation.html)."""
+    analysis 1, and the transcriptional-opportunity tests) and write the page's data
+    (site/atlas/regulation.html)."""
     from whale.regulation import RegulationError, build, summary_text, write
 
     repo = _repo()
+    cache_dir = None if offline else (Path(cache) if cache else Path.home() / ".cache" / "whale" / "regulation")
     try:
-        data, tables = build(repo, repo_url=_repo_url(repo, remote))
+        data, tables = build(repo, repo_url=_repo_url(repo, remote), cache_dir=cache_dir)
     except RegulationError as exc:
         raise click.ClickException(str(exc)) from exc
     path = write(data, tables, Path(out) if out else repo / "site" / "atlas" / "data")
