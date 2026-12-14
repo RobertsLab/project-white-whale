@@ -36,6 +36,9 @@ jobs:
       # The atlas pools only what is merged to main, so it changes when a study PR merges.
       - name: Build site/atlas/data (pooled tables, landscape, concordance)
         run: whale build-atlas
+      # Goal 2: methylation vs expression in the merged studies with paired RNA-seq.
+      - name: Build site/atlas/data/regulation.json
+        run: whale build-regulation
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
