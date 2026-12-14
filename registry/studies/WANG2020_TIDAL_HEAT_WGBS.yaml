@@ -43,6 +43,14 @@ paired_rnaseq:
   relationship: same_animals
   bioproject: "PRJNA407831"
   notes: "Li et al. 2018 (Front Physiol 9:825; AREE LI2018_HEAT_TIDAL): same breeding, F1 cohort and heat-shock experiment; Wang et al. 2020 call the materials identical to the RNA-seq and use those data for their methylation-expression analysis. That each WGBS pool is the same five animals as an RNA-seq library is inferred, not stated. The RNA-seq also has a 24 h time point with no methylation counterpart."
+  match:
+    - label: "before heat (0 h)"
+      methylation: {temperature: "C"}
+      rnaseq: {temp: "35_0"}
+    - label: "35 C, 6 h"
+      methylation: {temperature: "H"}
+      rnaseq: {temp: "35_6"}
+  match_note: "Matched by heat condition only, pooling both origins on each side: the RNA-seq names its two populations BYQ and LT, and nothing deposited says which is the intertidal and which the subtidal stock, so origin is not matched. Methylation C (before heating) goes with RNA-seq 35_0 and H (6 h at 35 C) with 35_6. The 12 RNA-seq libraries at 35_24 have no methylation counterpart and are left out."
 
 factors:
   - factor_id: origin

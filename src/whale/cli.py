@@ -315,13 +315,18 @@ def fetch_reference_cmd(assembly, dest, rnaseq, plan_only, check_only):
 @click.option("--assembly", default=None, help="Default: the default assembly in genome_assemblies.yaml.")
 @click.option("--gtf", default=None, type=click.Path(exists=True, dir_okay=False),
               help="Default: genomic.gtf in the assembly's reference bundle.")
-def build_gene_info_cmd(assembly, gtf):
-    """Write data/reference/gene_info/<ACCESSION>.tsv.gz (GeneID, symbol, description) from the GTF; commit it."""
+@click.option("--no-composition", is_flag=True,
+              help="Skip the promoter CpG count, GC and CpG o/e columns (they need genomic.fna and features/promoters.bed).")
+def build_gene_info_cmd(assembly, gtf, no_composition):
+    """Write data/reference/gene_info/<ACCESSION>.tsv.gz (GeneID, symbol, description, and promoter
+    composition when the bundle's FASTA is present) from the GTF; commit it."""
     from whale.reference import (
         ReferenceError,
+        add_composition,
         build_gene_info,
         default_bundle_dir,
         gene_info_path,
+        promoter_composition,
         resolve_assembly,
         write_gene_info,
     )
@@ -335,9 +340,20 @@ def build_gene_info_cmd(assembly, gtf):
     if not src.exists():
         raise click.ClickException(f"{src} not found; run `whale fetch-reference` or pass --gtf.")
     rows = build_gene_info(src)
+    bundle = src.parent
+    fasta, promoters = bundle / "genomic.fna", bundle / "features" / "promoters.bed"
+    note = ""
+    if not no_composition:
+        if fasta.exists() and promoters.exists():
+            comp = promoter_composition(fasta, promoters)
+            rows = add_composition(rows, comp)
+            note = f"; promoter composition for {len(comp):,}"
+        else:
+            click.echo(f"No {fasta.name} or features/promoters.bed beside {src}: promoter composition left out "
+                       "(the regulation analysis needs it).", err=True)
     out = gene_info_path(repo, acc)
     write_gene_info(rows, out)
-    click.echo(f"Wrote {out}: {len(rows):,} genes")
+    click.echo(f"Wrote {out}: {len(rows):,} genes{note}")
 
 
 @main.command("fetch-fastq")
@@ -674,6 +690,23 @@ def build_atlas_cmd(out, remote):
     except AtlasError as exc:
         raise click.ClickException(str(exc)) from exc
     path = write(data, pooled, Path(out) if out else repo / "site" / "atlas" / "data")
+    click.echo(f"Wrote {path}: {summary_text(data)}")
+
+
+@main.command("build-regulation")
+@click.option("--out", default=None, type=click.Path(file_okay=False), help="Default: site/atlas/data.")
+@click.option("--remote", default="origin", show_default=True)
+def build_regulation_cmd(out, remote):
+    """Relate gene methylation to expression in the merged studies with paired RNA-seq (PLAN.md §7.2,
+    analysis 1) and write the page's data (site/atlas/regulation.html)."""
+    from whale.regulation import RegulationError, build, summary_text, write
+
+    repo = _repo()
+    try:
+        data, tables = build(repo, repo_url=_repo_url(repo, remote))
+    except RegulationError as exc:
+        raise click.ClickException(str(exc)) from exc
+    path = write(data, tables, Path(out) if out else repo / "site" / "atlas" / "data")
     click.echo(f"Wrote {path}: {summary_text(data)}")
 
 

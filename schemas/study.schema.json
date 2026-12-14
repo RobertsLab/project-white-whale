@@ -70,7 +70,23 @@
       "properties": {
         "relationship": {"type": "string"},
         "bioproject": {"type": ["string", "null"], "pattern": "^PRJ[NED][AB][0-9]+$"},
-        "notes": {"type": ["string", "null"]}
+        "notes": {"type": ["string", "null"]},
+        "match": {
+          "type": ["array", "null"],
+          "minItems": 1,
+          "description": "Which methylation libraries go with which RNA-seq libraries, group by group (`whale build-regulation`, PLAN.md §7.2). Each side selects the libraries whose sample-sheet columns equal the values given: samplesheet.tsv for methylation, rnaseq/samplesheet.tsv for RNA-seq.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["methylation", "rnaseq"],
+            "properties": {
+              "label": {"type": "string"},
+              "methylation": {"type": "object", "minProperties": 1, "additionalProperties": {"type": ["string", "number"]}},
+              "rnaseq": {"type": "object", "minProperties": 1, "additionalProperties": {"type": ["string", "number"]}}
+            }
+          }
+        },
+        "match_note": {"type": ["string", "null"], "description": "Why the groups are matched as they are, and what is left unmatched."}
       }
     },
     "factors": {

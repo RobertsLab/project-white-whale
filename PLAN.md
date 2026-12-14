@@ -37,7 +37,7 @@ has been built; the live numbers are on the
   tables, variance partitioning and genome tracks are not started.
 - **Goal 2:** WANG2020_TIDAL_HEAT_WGBS has its same-animal RNA-seq quantified
   and merged (PRJNA407831, run `cranky_pesquet`, 36 of 36 libraries pass).
-  No methylation × expression analysis exists yet.
+  Analysis 1 (methylation level against expression) is built and live on it.
 - **Klone:** since 2026-12-13 everything a run writes (work, references,
   methylomes, Nextflow home and temp, Apptainer cache, logs) lives on
   `/gscratch/srlab`, with one study running at a time (docs/compute_profiles.md).
@@ -51,8 +51,8 @@ has been built; the live numbers are on the
    (run `elated_pesquet`, CpG methylation ~1.5 points high, conversion ~97%);
    its config now clips. Both feed the atlas, the DSS results and the
    replication verdicts, which must be re-derived afterwards.
-2. **Start Goal 2** on WANG2020 (§7.2 item 1), written so further studies
-   drop in. FALLET2022 is the next candidate: 35 of its 47 WGBS pools share a
+2. **Continue Goal 2.** Analysis 1 (level) is live on WANG2020; analyses 2–5
+   are next. FALLET2022 is the next study to pair: 35 of its 47 WGBS pools share a
    BioSample with RNA-seq in the same BioProject.
 3. **Decide on SNP mask v2.** Mask v1 was called from ROBERTS2022 alone, at
    half depth. §6.1 asks for the deepest studies: FALLET2022 (median 29.6×),
@@ -463,10 +463,16 @@ re-derived DML/DMR sets, and DESeq2 results for the same contrasts.
 Analyses read only the committed small tables and the data-host files, so
 anyone can re-run them without the FASTQ.
 
-**Status:** none of 1–5 is started. `workflows/rnaseq` and `whale
-fetch-rnaseq-samplesheet` / `record-rnaseq` exist (docs/rnaseq.md) and pass on
-fixtures, and WANG2020's RNA-seq is quantified and merged (36 of 36
-libraries). Of the nine merged studies, WANG2020 and FALLET2022 have
+**Status:** item 1 (level) is built: `whale build-regulation`
+(src/whale/regulation.py, docs/regulation.md) and the page
+`atlas/regulation.html`. Methylation and RNA-seq are paired by group through
+`paired_rnaseq.match` in the study YAML, and promoter CpG o/e is a column of the
+committed gene table. On WANG2020 gene-body methylation against expression is
+bell-shaped (Spearman rho 0.45 over 31,792 genes, peak near 65%, in every one of
+the 12 samples); promoter methylation barely tracks expression in any CpG o/e
+tertile (rho -0.01 to 0.13). Items 2–5 are not started. `workflows/rnaseq` and
+`whale fetch-rnaseq-samplesheet` / `record-rnaseq` exist (docs/rnaseq.md), and
+WANG2020's RNA-seq is quantified and merged (36 of 36 libraries). Of the nine merged studies, WANG2020 and FALLET2022 have
 same-animal RNA-seq (FALLET2022's not yet run); PESTO2022's pairing is
 unknown and the rest have none, so Goal 2 also depends on the unclaimed
 studies with RNA-seq partners (§4.2). A pooled estimate "across
@@ -514,7 +520,7 @@ The project started 2026-10-23. State as of 2026-12-13:
 | **3. Klone** | Klone profile proven on a deep study (PRJEB81880) | Study merged as `summarized` | **Done** (seven studies run on klone) |
 | **4. Backlog** | Every base-resolution study processed; enrichment tier through the MeDIP/MBD workflow | All studies `summarized` or `excluded` with a reason | **In progress**: 9 merged, 2 in flight, 10 unclaimed; 2 merged studies need re-runs; no enrichment study run yet |
 | **5. Goal 1 analyses** | Atlas matrices, variance partitioning, core/variable classification, track hub, atlas pages | Pages render from committed tables; findings carry study counts | **Started**: gene-level landscape, concordance and classes are live. Tiles, per-CpG tables, variance partitioning and tracks not started |
-| **6. Goal 2 analyses** | RNA-seq on paired studies; the five regulation analyses; pooled estimates | Regulation pages render; each claim lists its supporting studies | **Started**: WANG2020's RNA-seq quantified and merged; no analysis code |
+| **6. Goal 2 analyses** | RNA-seq on paired studies; the five regulation analyses; pooled estimates | Regulation pages render; each claim lists its supporting studies | **Started**: WANG2020's RNA-seq quantified and merged; analysis 1 (level) built and live on WANG2020 |
 | **7. Write-up** | Methods page, implementation-status table, manuscript draft from the site | — | Not started |
 
 Phases 4–6 overlap by design: analyses are rebuilt as each study merges.
@@ -526,8 +532,8 @@ In this order, since each later step reuses the earlier one's output:
 1. Re-run ROBERTS2022 (`--non_directional`; needs a non-preemptible klone
    partition or raven) and WANG2023 (clipped); `record-run`; re-run
    `whale differential` and `whale replicate` for both.
-2. First Goal 2 analysis (§7.2 item 1) on WANG2020, written so further
-   studies drop in.
+2. Goal 2 analyses 2–5 (§7.2) on WANG2020; analysis 1 (level) is built and
+   takes further studies through `paired_rnaseq.match`.
 3. Build SNP mask v2 from several deep, well-mapped studies if v1 proves
    thin, then re-mask the gene tables of every study (§10, open decision 2).
 4. Check GAWRA2023's four unswapped libraries at 2–3% mapping against the

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methylation × Expression</title>
+<meta name="description" content="Gene-body and promoter CpG methylation against gene expression in Pacific oyster studies with paired RNA-seq.">
+<link rel="stylesheet" href="atlas.css">
+<style>
+  .panel svg { width: 100%; height: auto; display: block; margin-top: 8px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+  .key-band { display: inline-block; width: 18px; height: 10px; background: var(--line); opacity: .18; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .key-thin { display: inline-block; width: 18px; height: 0; border-top: 1.5px solid var(--text-muted); vertical-align: middle; margin-right: 6px; }
+  .key-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line); vertical-align: middle; margin-right: 6px; }
+  .legend li { white-space: nowrap; }
+  .note { font-size: 13px; color: var(--text-secondary); margin: 8px 0 0; }
+  h3 + .meta { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="../index.html">Dashboard</a><a href="landscape.html">Landscape</a><a href="concordance.html">Concordance</a><a href="genes.html">Gene classes</a><a href="regulation.html" aria-current="page">Methylation × expression</a></nav>
+  <header>
+    <h1>Methylation and expression</h1>
+    <p>How a gene's CpG methylation relates to how much it is expressed, in studies whose RNA-seq comes from the same animals (PLAN.md §7.2, analysis 1: level).</p>
+    <div class="updated" id="updated"></div>
+  </header>
+
+  <section aria-labelledby="h-what">
+    <h2 id="h-what">What is compared</h2>
+    <p class="lede" id="what-lede"></p>
+    <div class="card pad">
+      <ul class="headline" id="headline"></ul>
+      <p class="meta" id="excluded"></p>
+    </div>
+  </section>
+
+  <div id="studies"></div>
+
+  <section aria-labelledby="h-dl">
+    <h2 id="h-dl">Gene tables</h2>
+    <p class="lede">One row per gene and study: gene-body and promoter methylation (%) and mean log2(TPM + 1) for each matched group and for all of them together, with the promoter's CpG observed/expected and its tertile.</p>
+    <div class="card pad" id="downloads"></div>
+  </section>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script type="module">
+import { $, esc, fmt, pct, num, load, frame, seq, showTip, hideTip } from "./atlas.js";
+
+const W = 420, H = 230, M = { l: 44, r: 64, t: 12, b: 34 };
+const MIN_POINT = 20;            // a bin is drawn only with this many genes
+const OE = { low: 0.35, mid: 0.65, high: 1 };   // steps of the sequential ramp: CpG o/e is ordered
+const DASH = { low: "", mid: "6 3", high: "2 3" }; // second encoding, so the strata never rest on color alone
+
+const xs = (lo) => M.l + (lo / 100) * (W - M.l - M.r);
+const xc = (b) => xs((b.lo + b.hi) / 2);
+
+function axes(y, ticks, fmtY, ylabel, xlabel) {
+  let g = "";
+  for (const t of ticks) {
+    g += `<line class="gridline" x1="${M.l}" x2="${W - M.r}" y1="${y(t)}" y2="${y(t)}"/>` +
+         `<text x="${M.l - 6}" y="${y(t) + 4}" text-anchor="end">${fmtY(t)}</text>`;
+  }
+  for (const p of [0, 20, 40, 60, 80, 100]) g += `<text x="${xs(p)}" y="${H - 16}" text-anchor="middle">${p}%</text>`;
+  g += `<text x="${(M.l + W - M.r) / 2}" y="${H - 2}" text-anchor="middle">${esc(xlabel)}</text>`;
+  g += `<text transform="translate(11 ${(M.t + H - M.b) / 2}) rotate(-90)" text-anchor="middle">${esc(ylabel)}</text>`;
+  g += `<line class="axis" x1="${M.l}" x2="${W - M.r}" y1="${H - M.b}" y2="${H - M.b}"/>`;
+  return g;
+}
+
+function path(points) {
+  // Breaks the line where a bin has too few genes, instead of bridging the gap.
+  let d = "", pen = false;
+  for (const p of points) {
+    if (!p) { pen = false; continue; }
+    d += `${pen ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+    pen = true;
+  }
+  return d;
+}
+
+function yScale(lo, hi) {
+  return (v) => M.t + (1 - (v - lo) / (hi - lo)) * (H - M.t - M.b);
+}
+
+function bodyChart(st, data) {
+  const pooled = st.pooled.gene_body;
+  const groups = st.groups.filter((g) => g.gene_body);
+  const all = [pooled, ...groups.map((g) => g.gene_body)].flatMap((l) => l.bins.filter((b) => b.genes >= MIN_POINT));
+  const top = Math.ceil(Math.max(...all.map((b) => b.q3 ?? b.median)) + 0.5);
+  const y = yScale(0, top);
+  const ticks = Array.from({ length: top + 1 }, (_, i) => i).filter((t) => t % (top > 8 ? 2 : 1) === 0);
+  const ok = (b) => b.genes >= MIN_POINT && b.median != null;
+  const band = pooled.bins.filter(ok);
+  const area = band.length ? `M${band.map((b) => `${xc(b)},${y(b.q3)}`).join("L")}L${[...band].reverse().map((b) => `${xc(b)},${y(b.q1)}`).join("L")}Z` : "";
+  const thin = groups.map((g) => `<path d="${path(g.gene_body.bins.map((b) => ok(b) ? [xc(b), y(b.median)] : null))}" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="${g === groups[0] ? "" : "4 3"}"/>`).join("");
+  const main = `<path d="${path(pooled.bins.map((b) => ok(b) ? [xc(b), y(b.median)] : null))}" fill="none" stroke="var(--line)" stroke-width="2"/>`;
+  const dots = pooled.bins.filter(ok).map((b) => {
+    const solid = b.genes >= data.min_bin_genes;
+    return `<circle cx="${xc(b)}" cy="${y(b.median)}" r="4" fill="${solid ? "var(--line)" : "var(--surface-1)"}" stroke="var(--line)" stroke-width="1.5"/>`;
+  }).join("");
+  const sh = pooled.shape;
+  const bp = sh.breakpoint != null ? `<line x1="${xs(sh.breakpoint)}" x2="${xs(sh.breakpoint)}" y1="${M.t}" y2="${H - M.b}" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="3 3"/>
+     <text x="${xs(sh.breakpoint) + 4}" y="${M.t + 10}">peak ${num(sh.breakpoint, 0)}%</text>` : "";
+  const last = band[band.length - 1];
+  const labels = last ? `<text x="${xc(last) + 8}" y="${y(last.median) + 4}">all groups</text>` : "";
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Median expression by gene-body methylation bin for ${esc(st.study_id)}">
+    ${axes(y, ticks, (t) => t, "log2(TPM + 1)", "gene-body methylation")}
+    <path d="${area}" fill="var(--line)" fill-opacity=".18" stroke="none"/>${thin}${main}${dots}${bp}${labels}
+    <rect class="hit" x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/></svg>`;
+}
+
+function expressedChart(st, data) {
+  const pooled = st.pooled.gene_body;
+  const y = yScale(0, 1);
+  const ok = (b) => b.genes >= MIN_POINT && b.expressed != null;
+  const bars = pooled.bins.filter(ok).map((b) => {
+    const x0 = xs(b.lo) + 2, w = xs(b.hi) - xs(b.lo) - 4, top = y(b.expressed), h = y(0) - top;
+    const faint = b.genes < data.min_bin_genes ? ' fill-opacity=".4"' : "";
+    return `<path d="M${x0},${y(0)}V${top + 4}Q${x0},${top} ${x0 + 4},${top}H${x0 + w - 4}Q${x0 + w},${top} ${x0 + w},${top + 4}V${y(0)}Z" fill="var(--line)"${faint}/>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of genes expressed by gene-body methylation bin for ${esc(st.study_id)}">
+    ${axes(y, [0, 0.25, 0.5, 0.75, 1], (t) => `${t * 100}%`, "genes with TPM ≥ 1", "gene-body methylation")}${bars}
+    <rect class="hit" x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/></svg>`;
+}
+
+function promoterChart(st) {
+  const strata = st.pooled.promoter;
+  const ok = (b) => b.genes >= MIN_POINT && b.median != null;
+  const vals = strata.flatMap((s) => s.bins.filter(ok).map((b) => b.median));
+  const top = Math.ceil(Math.max(...vals, 1) + 0.5);
+  const y = yScale(0, top);
+  const ticks = Array.from({ length: top + 1 }, (_, i) => i).filter((t) => t % (top > 8 ? 2 : 1) === 0);
+  let lines = "", labels = "";
+  const ends = [];
+  for (const s of strata) {
+    const color = seq(OE[s.stratum]);
+    lines += `<path d="${path(s.bins.map((b) => ok(b) ? [xc(b), y(b.median)] : null))}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="${DASH[s.stratum]}"/>`;
+    lines += s.bins.filter(ok).map((b) => `<circle cx="${xc(b)}" cy="${y(b.median)}" r="4" fill="${color}" stroke="var(--surface-1)" stroke-width="2"/>`).join("");
+    const last = s.bins.filter(ok).pop();
+    if (last) ends.push({ x: xc(last) + 8, y: y(last.median) + 4, text: `${s.stratum} o/e` });
+  }
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 13);
+  labels = ends.map((e) => `<text x="${e.x}" y="${e.y}">${esc(e.text)}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Median expression by promoter methylation bin and promoter CpG o/e for ${esc(st.study_id)}">
+    ${axes(y, ticks, (t) => t, "log2(TPM + 1)", "promoter methylation")}${lines}${labels}
+    <rect class="hit" x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/></svg>`;
+}
+
+function hover(svg, bins, html) {
+  svg.querySelector(".hit").addEventListener("mousemove", (e) => {
+    const r = svg.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    const lo = Math.floor(((px - M.l) / (W - M.l - M.r)) * 100 / 10) * 10;
+    const i = bins.findIndex((b) => b.lo === lo);
+    if (i < 0) { hideTip(); return; }
+    showTip(e, html(i));
+  });
+  svg.querySelector(".hit").addEventListener("mouseleave", hideTip);
+}
+
+const SHAPE = { bell: "bell-shaped", increasing: "rising", decreasing: "falling", flat: "flat", "too few genes": "too few genes" };
+
+function fit(f) {
+  return f ? `${num(f.slope * 10, 3)} per 10 points (z ${num(f.z, 1)}, p ${f.p < 1e-4 ? "< 0.0001" : num(f.p, 4)}, ${fmt(f.n)} genes)` : "–";
+}
+
+function study(st, data) {
+  const done = st.groups.filter((g) => g.gene_body);
+  const skipped = st.groups.filter((g) => !g.gene_body);
+  const sh = st.pooled.gene_body.shape;
+  const bell = st.samples.filter((s) => s.shape === "bell").length;
+  const groupsText = done.map((g) => `<b>${esc(g.label)}</b>: ${fmt(g.samples)} methylation samples (${fmt(g.methylation_libraries)} libraries) with ${fmt(g.rnaseq_libraries)} RNA-seq libraries`).join("; ");
+  const rows = [["All matched groups", st.pooled], ...done.map((g) => [g.label, g])].map(([label, g]) => {
+    const s = g.gene_body.shape;
+    return `<tr><td>${esc(label)}</td><td class="num">${fmt(g.gene_body.genes)}</td><td class="num">${num(g.gene_body.rho, 3)}</td>
+      <td>${esc(SHAPE[s.shape] || s.shape)}</td><td class="num">${s.breakpoint != null ? num(s.breakpoint, 0) + "%" : "–"}</td>
+      <td>${fit(s.left)}</td><td>${fit(s.right)}</td></tr>`;
+  }).join("");
+  const prom = st.pooled.promoter.map((p, k) => `<tr><td>${esc(p.stratum)}</td>
+      <td class="num">${k === 0 ? "< " + num(st.oe_cuts[0], 2) : k === 1 ? num(st.oe_cuts[0], 2) + "–" + num(st.oe_cuts[1], 2) : "≥ " + num(st.oe_cuts[1], 2)}</td>
+      <td class="num">${fmt(p.genes)}</td><td class="num">${pct(p.methylated)}</td><td class="num">${num(p.rho, 3)}</td></tr>`).join("");
+  const samples = st.samples.map((s) => `<tr><td>${esc(s.sample)}</td><td>${esc(s.group)}</td><td class="num">${fmt(s.genes)}</td>
+      <td class="num">${num(s.rho, 3)}</td><td>${esc(SHAPE[s.shape] || s.shape)}</td><td class="num">${s.breakpoint != null ? num(s.breakpoint, 0) + "%" : "–"}</td>
+      <td class="num">${s.left_slope != null ? num(s.left_slope * 10, 3) : "–"}</td><td class="num">${s.right_slope != null ? num(s.right_slope * 10, 3) : "–"}</td></tr>`).join("");
+
+  return `<section aria-labelledby="h-${esc(st.study_id)}">
+    <h2 id="h-${esc(st.study_id)}">${esc(st.study_id)}</h2>
+    <p class="lede">${groupsText}. Pairing: ${esc((st.relationship || "").replace(/_/g, " "))}, matched by group, not animal to animal.
+      ${st.rnaseq_unmatched ? `${fmt(st.rnaseq_unmatched)} passing RNA-seq libraries have no methylation counterpart and are left out.` : ""}
+      ${skipped.length ? `Skipped: ${skipped.map((g) => esc(g.label)).join(", ")} (no passing libraries on one side).` : ""}</p>
+    <div class="card pad">
+      <p class="note">${esc(st.pairing_note)}</p>
+      <p class="meta">Methylation run ${esc(st.methylation_run || "–")} · RNA-seq run ${esc(st.rnaseq_run || "–")} · ${esc(st.chemistry || "")} · ${esc(st.snp_mask || "no SNP mask")}</p>
+    </div>
+    <div class="two">
+      <article class="card pad panel" data-chart="body">
+        <h3>Expression by gene-body methylation</h3>
+        <div class="meta">Shape: ${esc(SHAPE[sh.shape] || sh.shape)} · Spearman ρ ${num(st.pooled.gene_body.rho, 3)} · ${bell} of ${st.samples.length} samples bell-shaped on their own</div>
+        ${bodyChart(st, data)}
+        <ul class="legend"><li><span class="key-line"></span>median, all groups</li><li><span class="key-band"></span>middle half of genes</li>
+          <li><span class="key-thin"></span>each group (${done.map((g) => esc(g.label)).join("; dashed: ")})</li>
+          <li><span class="key-dot"></span>hollow: under ${fmt(data.min_bin_genes)} genes</li></ul>
+      </article>
+      <article class="card pad panel" data-chart="expressed">
+        <h3>Share of genes expressed</h3>
+        <div class="meta">Genes with TPM ≥ 1 in each ${data.bin}% bin of gene-body methylation, all groups</div>
+        ${expressedChart(st, data)}
+        <p class="note">Faded: under ${fmt(data.min_bin_genes)} genes in the bin.</p>
+      </article>
+      <article class="card pad panel" data-chart="promoter">
+        <h3>Expression by promoter methylation, by promoter CpG o/e</h3>
+        <div class="meta">Tertiles of promoter CpG observed/expected; ρ low ${num(st.pooled.promoter[0].rho, 3)}, mid ${num(st.pooled.promoter[1].rho, 3)}, high ${num(st.pooled.promoter[2].rho, 3)}</div>
+        ${promoterChart(st)}
+        <ul class="legend">${st.pooled.promoter.map((p) => `<li><svg width="22" height="8" aria-hidden="true"><line x1="0" x2="22" y1="4" y2="4" stroke="${seq(OE[p.stratum])}" stroke-width="2" stroke-dasharray="${DASH[p.stratum]}"/></svg>${esc(p.stratum)} o/e · ${fmt(p.genes)} genes</li>`).join("")}</ul>
+      </article>
+    </div>
+    <h3 style="margin-top:18px">Shape test</h3>
+    <p class="lede">Two lines either side of the peak bin (the ${data.bin}% bin with the highest median expression among bins of at least ${fmt(data.min_bin_genes)} genes). Bell-shaped when expression rises significantly below the peak and falls significantly above it. Slopes are in log2(TPM + 1) per 10 points of methylation.</p>
+    <div class="card scroll"><table><thead><tr><th>Group</th><th class="num">Genes</th><th class="num">ρ</th><th>Shape</th><th class="num">Peak</th><th>Below the peak</th><th>Above the peak</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3 style="margin-top:18px">Promoters by CpG o/e</h3>
+    <div class="card scroll"><table><thead><tr><th>Tertile</th><th class="num">CpG o/e</th><th class="num">Genes</th><th class="num">Methylated ≥ ${data.bin}%</th><th class="num">ρ with expression</th></tr></thead><tbody>${prom}</tbody></table></div>
+    <details style="margin-top:12px"><summary>Every sample</summary>
+      <p class="lede">Each methylation sample against the mean expression of its group's RNA-seq libraries.</p>
+      <div class="card scroll"><table><thead><tr><th>Sample</th><th>Group</th><th class="num">Genes</th><th class="num">ρ</th><th>Shape</th><th class="num">Peak</th><th class="num">Slope below</th><th class="num">Slope above</th></tr></thead><tbody>${samples}</tbody></table></div>
+    </details>
+  </section>`;
+}
+
+load("regulation.json").then((data) => {
+  frame(data);
+  $("what-lede").textContent = `Every study merged to main with RNA-seq quantified on the same reference and a declared pairing of methylation and RNA-seq groups. A gene's methylation is the summed calls of a group's libraries (scored where the median library has at least ${data.min_cpgs} covered CpGs); its expression is the mean log2(TPM + 1) of the group's RNA-seq libraries. Libraries that failed QC are left out on both sides.`;
+  $("headline").innerHTML = data.headline.length ? data.headline.map((h) => `<li>${esc(h)}</li>`).join("") : "<li>No study with paired RNA-seq yet.</li>";
+  $("studies").innerHTML = data.studies.map((st) => study(st, data)).join("");
+  for (const st of data.studies) {
+    const sec = document.getElementById(`h-${st.study_id}`).parentElement;
+    const pb = st.pooled.gene_body.bins;
+    hover(sec.querySelector('[data-chart="body"] svg'), pb, (i) => {
+      const b = pb[i];
+      const g = st.groups.filter((x) => x.gene_body).map((x) => `${esc(x.label)}: ${num(x.gene_body.bins[i].median, 2)}`).join("<br>");
+      return `<b>${b.lo}–${b.hi}% methylated</b>${fmt(b.genes)} genes<br>median ${num(b.median, 2)} (middle half ${num(b.q1, 2)}–${num(b.q3, 2)})<br>${g}`;
+    });
+    hover(sec.querySelector('[data-chart="expressed"] svg'), pb, (i) => {
+      const b = pb[i];
+      return `<b>${b.lo}–${b.hi}% methylated</b>${fmt(b.genes)} genes<br>${pct(b.expressed)} with TPM ≥ 1`;
+    });
+    const ps = st.pooled.promoter;
+    hover(sec.querySelector('[data-chart="promoter"] svg'), ps[0].bins, (i) => {
+      const b0 = ps[0].bins[i];
+      return `<b>${b0.lo}–${b0.hi}% promoter methylation</b>` +
+        ps.map((s) => `${esc(s.stratum)} o/e: ${s.bins[i].genes ? `${num(s.bins[i].median, 2)} (${fmt(s.bins[i].genes)} genes)` : "no genes"}`).join("<br>");
+    });
+  }
+}).catch((err) => {
+  document.querySelector("main").insertAdjacentHTML("beforeend",
+    `<div class="card empty">The data could not be loaded (${esc(err.message)}). It is built by <code>whale build-regulation</code>.</div>`);
+});
+</script>
+</body>
+</html>

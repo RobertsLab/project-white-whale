@@ -304,6 +304,9 @@ def build_tx2gene(gtf: Path) -> list[tuple[str, str]]:
 # --- plan, fetch, check ----------------------------------------------------------
 
 GENE_INFO_COLUMNS = ["gene_id", "symbol", "description", "biotype", "chrom", "start", "end", "strand"]
+# Added by `whale build-gene-info` when the bundle's FASTA and promoters.bed are present:
+# the promoter's CpG count, GC fraction and CpG observed/expected (PLAN.md §7.2 item 1).
+COMPOSITION_COLUMNS = ["promoter_cpgs", "promoter_gc", "promoter_cpg_oe"]
 
 
 def build_gene_info(gtf: Path) -> list[dict]:
@@ -328,6 +331,56 @@ def build_gene_info(gtf: Path) -> list[dict]:
     return rows
 
 
+def read_fasta(fasta: Path):
+    """(name, sequence) per record, upper-cased; one record in memory at a time."""
+    name, parts = None, []
+    with open(fasta) as fh:
+        for line in fh:
+            if line.startswith(">"):
+                if name is not None:
+                    yield name, "".join(parts).upper()
+                name, parts = line[1:].split()[0], []
+            else:
+                parts.append(line.strip())
+    if name is not None:
+        yield name, "".join(parts).upper()
+
+
+def composition(seq: str) -> dict:
+    """CpG count, GC fraction and CpG observed/expected of one sequence, ignoring N.
+
+    o/e = CpG x length / (C x G) (Gardiner-Garden & Frommer 1987), over the non-N bases;
+    None where the sequence has no C or no G."""
+    c, g = seq.count("C"), seq.count("G")
+    n = c + g + seq.count("A") + seq.count("T")
+    cpg = seq.count("CG")
+    return {"promoter_cpgs": cpg,
+            "promoter_gc": round((c + g) / n, 4) if n else None,
+            "promoter_cpg_oe": round(cpg * n / (c * g), 4) if c and g else None}
+
+
+def promoter_composition(fasta: Path, promoters_bed: Path) -> dict[str, dict]:
+    """gene_id -> composition() of its promoter interval in features/promoters.bed
+    (0-based, half-open; column 4 is the GeneID). Reads the genome one sequence at a time."""
+    by_chrom: dict[str, list[tuple[int, int, str]]] = {}
+    with open(promoters_bed) as fh:
+        for line in fh:
+            f = line.rstrip("\n").split("\t")
+            if len(f) >= 4:
+                by_chrom.setdefault(f[0], []).append((int(f[1]), int(f[2]), f[3]))
+    out: dict[str, dict] = {}
+    for name, seq in read_fasta(fasta):
+        for start, end, gene in by_chrom.get(name, ()):
+            out[gene] = composition(seq[start:end])
+    return out
+
+
+def add_composition(rows: list[dict], comp: dict[str, dict]) -> list[dict]:
+    """gene_info rows with COMPOSITION_COLUMNS filled from comp (empty where a gene has no promoter)."""
+    empty = dict.fromkeys(COMPOSITION_COLUMNS, "")
+    return [{**r, **{k: ("" if v is None else v) for k, v in comp.get(r["gene_id"], empty).items()}} for r in rows]
+
+
 def gene_info_path(repo: Path, accession: str) -> Path:
     """The committed gene name table for an assembly (the bundle itself is not committed)."""
     return Path(repo) / "data" / "reference" / "gene_info" / f"{accession}.tsv.gz"
@@ -335,11 +388,12 @@ def gene_info_path(repo: Path, accession: str) -> Path:
 
 def write_gene_info(rows: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    cols = GENE_INFO_COLUMNS + ([c for c in COMPOSITION_COLUMNS if rows and c in rows[0]])
     # No mtime or name in the gzip header: the same GTF gives the same bytes.
     with open(path, "wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
-        gz.write(("\t".join(GENE_INFO_COLUMNS) + "\n").encode())
+        gz.write(("\t".join(cols) + "\n").encode())
         for r in rows:
-            gz.write(("\t".join(str(r[c]).replace("\t", " ") for c in GENE_INFO_COLUMNS) + "\n").encode())
+            gz.write(("\t".join(str(r[c]).replace("\t", " ") for c in cols) + "\n").encode())
 
 
 def read_gene_info(path: Path) -> dict[str, dict]:
