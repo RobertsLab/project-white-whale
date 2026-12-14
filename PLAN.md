@@ -37,7 +37,8 @@ has been built; the live numbers are on the
   tables, variance partitioning and genome tracks are not started.
 - **Goal 2:** WANG2020_TIDAL_HEAT_WGBS has its same-animal RNA-seq quantified
   and merged (PRJNA407831, run `cranky_pesquet`, 36 of 36 libraries pass).
-  Analysis 1 (methylation level against expression) is built and live on it.
+  Analyses 1 (level), 4 (co-change) and 5 (plasticity) and the
+  transcriptional-opportunity tests (noise, isoforms) are built and live on it.
 - **Klone:** since 2026-12-13 everything a run writes (work, references,
   methylomes, Nextflow home and temp, Apptainer cache, logs) lives on
   `/gscratch/srlab`, with one study running at a time (docs/compute_profiles.md).
@@ -51,8 +52,9 @@ has been built; the live numbers are on the
    (run `elated_pesquet`, CpG methylation ~1.5 points high, conversion ~97%);
    its config now clips. Both feed the atlas, the DSS results and the
    replication verdicts, which must be re-derived afterwards.
-2. **Continue Goal 2.** Analysis 1 (level) is live on WANG2020; analyses 2–5
-   are next. FALLET2022 is the next study to pair: 35 of its 47 WGBS pools share a
+2. **Continue Goal 2.** Analyses 1, 4 and 5 and the noise/isoform tests are live
+   on WANG2020; exon-level splicing (item 3) and the cross-study meta-analyses
+   wait for more paired studies. FALLET2022 is the next study to pair: 35 of its 47 WGBS pools share a
    BioSample with RNA-seq in the same BioProject.
 3. **Decide on SNP mask v2.** Mask v1 was called from ROBERTS2022 alone, at
    half depth. §6.1 asks for the deepest studies: FALLET2022 (median 29.6×),
@@ -475,7 +477,13 @@ hypothesis (less methylation, more room for alternative transcription) is
 built on the same page, touching items 2 and 3. At equal expression, expression noise
 between replicate libraries falls with gene-body methylation (partial rho
 -0.33 over 21,168 genes, every sample). Isoform diversity does not (partial
-rho 0.004 over 8,424 multi-isoform genes). Items 4–5 are not started. `workflows/rnaseq` and
+rho 0.004 over 8,424 multi-isoform genes). Items 4–5 are built on the same page, from a DESeq2
+test of the matched RNA-seq groups (`whale rnaseq-differential`, committed under
+`rnaseq/differential/`) and the DSS test of the same coefficient. In WANG2020 none of the 38
+gene bodies whose methylation changed in 6 h of heat is differentially expressed (488 genes
+are; 0.8 overlap expected). But genes with less baseline gene-body methylation change
+expression more (partial rho -0.23 over 18,658 genes at equal expression, -0.17 with
+replicate noise also held constant). `workflows/rnaseq` and
 `whale fetch-rnaseq-samplesheet` / `record-rnaseq` exist (docs/rnaseq.md), and
 WANG2020's RNA-seq is quantified and merged (36 of 36 libraries). Of the nine merged studies, WANG2020 and FALLET2022 have
 same-animal RNA-seq (FALLET2022's not yet run); PESTO2022's pairing is
@@ -537,7 +545,9 @@ In this order, since each later step reuses the earlier one's output:
 1. Re-run ROBERTS2022 (`--non_directional`; needs a non-preemptible klone
    partition or raven) and WANG2023 (clipped); `record-run`; re-run
    `whale differential` and `whale replicate` for both.
-2. Goal 2 analyses 2–5 (§7.2) on WANG2020; analysis 1 (level) is built and
+2. Goal 2 analysis 3 proper (exon methylation against exon inclusion, which needs a
+   splicing quantification) and the cross-study meta-analyses of items 2 and 4, once more
+   paired studies are in; analyses 1, 4 and 5 are built and
    takes further studies through `paired_rnaseq.match`.
 3. Build SNP mask v2 from several deep, well-mapped studies if v1 proves
    thin, then re-mask the gene tables of every study (§10, open decision 2).

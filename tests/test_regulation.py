@@ -28,14 +28,19 @@ from whale.regulation import (
     adjusted_noise,
     bins,
     build,
+    cochange,
+    fisher_exact,
     isoform_entropy,
     oe_strata,
     ols,
     opportunity_test,
     partial_spearman,
+    plasticity_test,
+    random_effects,
     two_lines,
     write,
 )
+from whale.rnaseq_differential import RnaseqDifferentialError, plan, write_inputs, write_summary
 
 MASK = {"mask_id": "GCF_X.snpmask.v1", "sha256": "0" * 64, "cpgs_masked": 1}
 
@@ -330,3 +335,139 @@ def test_write_and_cli(repo, monkeypatch):
                                     "--cache", str(repo / "cache")])
     assert res.exit_code == 0, res.output
     assert "bell" in res.output and (repo / "site_out" / "regulation.json").exists()
+
+
+# --------------------------------------------------------------------------- change under a contrast
+
+def test_fisher_exact_matches_r():
+    # fisher.test(matrix(c(1, 11, 9, 3), 2)) in R: p = 0.002759
+    assert fisher_exact(1, 9, 11, 3) == pytest.approx(0.002759, abs=1e-6)
+    assert fisher_exact(0, 38, 481, 22668) == pytest.approx(1.0)
+
+
+def test_random_effects_pools_identical_studies_without_heterogeneity():
+    r = random_effects([0.5, 0.5, 0.5], [0.2, 0.3, 0.25])
+    assert r["studies"] == 3 and r["i2"] == 0.0 and r["odds_ratio"] == pytest.approx(np.exp(0.5), abs=1e-3)
+    het = random_effects([-1.0, 0.0, 1.5], [0.1, 0.1, 0.1])
+    assert het["i2"] > 0.9 and het["tau2"] > 0
+
+
+def test_cochange_finds_enrichment_and_directions():
+    n = 2000
+    rng = np.random.default_rng(3)
+    mdiff, lfc = rng.normal(0, 1, n), rng.normal(0, 1, n)
+    mfdr, rfdr = np.full(n, 0.9), np.full(n, 0.9)
+    mfdr[:40], rfdr[:30] = 0.01, 0.01                  # 30 of 40 DMGs are DEGs
+    rfdr[100:130] = 0.01
+    mdiff[:30], lfc[:30] = 5.0, -2.0                   # hypermethylated and down
+    t = cochange(mdiff, mfdr, mdiff, lfc, rfdr, lfc)
+    assert t["table"] == [[30, 10], [30, 1930]] and t["verdict"] == "enriched" and t["odds_ratio"] > 50
+    assert t["directions"] == {"hyper_up": 0, "hyper_down": 30, "hypo_up": 0, "hypo_down": 0}
+    none = cochange(mdiff, np.full(n, 0.9), mdiff, lfc, rfdr, lfc)
+    assert none["dm"] == 0 and none["verdict"] == "no enrichment"
+
+
+def test_plasticity_test_supports_larger_change_in_less_methylated_genes():
+    rng = np.random.default_rng(5)
+    meth = rng.uniform(0, 90, 3000)
+    expr = rng.normal(5, 1, 3000)
+    lfc = rng.normal(0, 1, 3000) * (1.2 - meth / 100)
+    base = np.full(3000, 100.0)
+    base[:100] = 5.0                                    # under PLASTIC_MIN_MEAN: left out
+    de = np.where(abs(lfc) > 1, 0.01, 0.5)
+    t = plasticity_test(meth, base, lfc, lfc / 2, expr, noise=rng.normal(0, 1, 3000), de=de)
+    assert t["verdict"] == "supported" and t["genes"] == 2900
+    assert t["shrunk"]["partial_rho"] < 0 and t["with_noise"]["partial_rho"] < 0
+    assert t["de_share"][0]["share"] > t["de_share"][8]["share"]
+
+
+def _rnaseq_inputs(repo):
+    """Gene counts and lengths for the fixture's RNA-seq libraries."""
+    r = repo / "data" / "studies" / "P2020_X_WGBS" / "rnaseq"
+    libs = [f"R{i}" for i in range(1, 10)]
+    _gz(r / "gene_counts.tsv.gz", [["gene_id", *libs], *[[g, *[100] * 9] for g in GENES]])
+    _gz(r / "gene_length.tsv.gz", [["gene_id", *libs], *[[g, *[1500] * 9] for g in GENES]])
+    return r
+
+
+def test_rnaseq_differential_plan_follows_the_pairing(repo):
+    _rnaseq_inputs(repo)
+    p = plan(repo, "P2020_X_WGBS")
+    assert p["formula"] == "~ group" and len(p["design"]) == 8          # R9 (24 h) is in no group
+    (c,) = p["contrasts"]
+    assert (c["contrast_id"], c["methylation_coef"], c["label"], c["reference_label"]) == ("heatH", "heatH", "heat", "ctrl")
+    # a replicates_within column that only restates the group is not a covariate
+    path = repo / "registry" / "studies" / "P2020_X_WGBS.yaml"
+    s = yaml.safe_load(path.read_text())
+    s["paired_rnaseq"]["replicates_within"] = ["temp"]
+    path.write_text(yaml.safe_dump(s))
+    assert plan(repo, "P2020_X_WGBS")["formula"] == "~ group"
+
+
+def test_rnaseq_differential_needs_counts(repo):
+    with pytest.raises(RnaseqDifferentialError, match="gene_counts"):
+        plan(repo, "P2020_X_WGBS")
+
+
+def _differential(repo, *, dss=True):
+    """Fake DESeq2 and DSS outputs: |log2FC| falls with methylation; g0-g19 change on both sides."""
+    r = _rnaseq_inputs(repo)
+    p = plan(repo, "P2020_X_WGBS")
+    dest = r / "differential"
+    write_inputs(p, dest)
+    pct = np.linspace(0, 99, len(GENES))
+    rng = np.random.default_rng(11)
+    lfc = rng.normal(0, 1, len(GENES)) * (1.5 - pct / 100)
+    fdr = np.where(np.arange(len(GENES)) < 20, 0.001, 0.5)
+    fdr[500:560] = 0.001
+    _gz(dest / "heatH.tsv.gz", [["gene_id", "base_mean", "log2fc", "lfc_se", "stat", "p", "fdr", "log2fc_shrunk"],
+                                *[[g, 200, round(lfc[i], 4), 0.2, round(lfc[i] / 0.2, 3), fdr[i], fdr[i],
+                                   round(lfc[i] / 2, 4)] for i, g in enumerate(GENES)]])
+    (dest / "run_info.tsv").write_text("key\tvalue\ndeseq2_version\t1.50.2\nmin_count_libs\t3\n")
+    write_summary(p, dest, today="2026-12-14")
+    if dss:
+        m = repo / "data" / "studies" / "P2020_X_WGBS" / "differential"
+        m.mkdir(parents=True, exist_ok=True)
+        jobs = [{"job_id": "main", "model": "main", "stratum": None,
+                 "all_units": {"regions": {"gene_body": {"tests": {"heatH": {}}}}}}]
+        (m / "summary.yaml").write_text(yaml.safe_dump({"jobs": jobs}))
+        mfdr = np.where(np.arange(len(GENES)) < 25, 0.001, 0.6)
+        for region in ("gene_body", "promoter"):
+            _gz(m / f"main.{region}.tsv.gz", [["gene_id", "diff_heatH", "stat_heatH", "fdr_heatH"],
+                                             *[[g, -12.0 if i < 25 else 0.5, -4.0 if i < 25 else 0.2, mfdr[i]]
+                                               for i, g in enumerate(GENES)]])
+
+
+def test_change_reports_cochange_and_plasticity(repo):
+    _differential(repo)
+    data, tables = build(repo)
+    ch = data["studies"][0]["change"]
+    assert ch["reason"] == "" and ch["reference"] == "ctrl"
+    (c,) = ch["contrasts"]
+    assert c["methylation_job"] == "main" and c["rnaseq"]["fdr_lt_0.05"] == 80
+    gb = c["cochange"]["gene_body"]
+    assert gb["table"][0] == [20, 5] and gb["verdict"] == "enriched"
+    assert gb["directions"]["hypo_up"] + gb["directions"]["hypo_down"] == 20
+    assert c["plasticity"]["verdict"] == "supported" and "with_noise" in c["plasticity"]
+    assert data["cochange_pooled"]["gene_body"] == {"studies": 1, "reason": "needs at least 3 studies"}
+    row = tables["P2020_X_WGBS"][0]
+    assert {"heatH.log2fc", "heatH.expr_fdr", "heatH.gene_body_diff", "heatH.promoter_fdr"} <= set(row)
+    assert any("differentially methylated genes" in h for h in data["headline"])
+
+
+def test_change_without_differential_results(repo):
+    data, _ = build(repo)
+    assert "rnaseq-differential" in data["studies"][0]["change"]["reason"]
+    _differential(repo, dss=False)
+    data, _ = build(repo)
+    (c,) = data["studies"][0]["change"]["contrasts"]
+    assert c["cochange"] is None and "whale differential" in c["cochange_reason"]
+    assert c["plasticity"]["verdict"] == "supported"
+
+
+def test_rnaseq_differential_cli_plan(repo, monkeypatch):
+    _rnaseq_inputs(repo)
+    monkeypatch.chdir(repo)
+    res = CliRunner().invoke(main, ["rnaseq-differential", "--study", "P2020_X_WGBS", "--plan"])
+    assert res.exit_code == 0, res.output
+    assert "heatH: heat vs ctrl (methylation: heatH)" in res.output

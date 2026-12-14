@@ -1,0 +1,28 @@
+# Written by `whale rnaseq-differential` (src/whale/rnaseq_differential.py, workflows/differential/deseq2.R).
+study_id: WANG2020_TIDAL_HEAT_WGBS
+generated_on: '2026-12-14'
+method:
+  test: DESeq2 negative binomial GLM, Wald test per contrast
+  deseq2_version: 1.50.2
+  container: quay.io/biocontainers/bioconductor-deseq2:1.50.2--r45ha27e39d_0
+  counts: Salmon gene counts rounded, with each library's average transcript length
+    as offset
+  filter: genes with >= 10 reads in >= 3 libraries
+  fdr: Benjamini-Hochberg with DESeq2's independent filtering; significant at < 0.05
+  shrinkage: lfcShrink(type = 'normal') for log2fc_shrunk
+formula: ~ isolate + group
+libraries: 24
+groups:
+  g0: 12
+  g1: 12
+contrasts:
+- contrast_id: temperatureH
+  label: 35 C, 6 h
+  reference: before heat (0 h)
+  methylation_coef: temperatureH
+  genes_fitted: 23578
+  genes_tested: 23421
+  fdr_lt_0.05: 488
+  up: 320
+  down: 168
+  and_abs_log2fc_ge_1: 251

@@ -22,7 +22,7 @@
   <nav><a href="../index.html">Dashboard</a><a href="landscape.html">Landscape</a><a href="concordance.html">Concordance</a><a href="genes.html">Gene classes</a><a href="regulation.html" aria-current="page">Methylation × expression</a></nav>
   <header>
     <h1>Methylation and expression</h1>
-    <p>How a gene's CpG methylation relates to how much it is expressed, and to how variably and with how many isoforms, in studies whose RNA-seq comes from the same animals (PLAN.md §7.2, analyses 1–3).</p>
+    <p>How a gene's CpG methylation relates to how much it is expressed, how variably and with how many isoforms, and how its expression changes under treatment, in studies whose RNA-seq comes from the same animals (PLAN.md §7.2, analyses 1–5).</p>
     <div class="updated" id="updated"></div>
   </header>
 
@@ -213,6 +213,80 @@ function opportunity(st, data) {
     <div class="card scroll" style="margin-top:12px"><table><thead><tr><th>Measure</th><th>Group</th><th class="num">Genes</th><th class="num">rho</th><th class="num">Partial rho</th><th class="num">p</th><th class="num">rho in low / mid / high expression</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+function shareChart(shares) {
+  const ok = shares.filter((b) => b.genes >= 100 && b.share != null);
+  const top = Math.max(0.01, Math.ceil(Math.max(...ok.map((b) => b.share)) * 100) / 100);
+  const y = yScale(0, top);
+  const ticks = [0, top / 2, top];
+  const bars = ok.map((b) => {
+    const x0 = xs(b.lo) + 2, w = xs(b.hi) - xs(b.lo) - 4, t = y(b.share), r = Math.min(4, (y(0) - t) / 2);
+    return `<path d="M${x0},${y(0)}V${t + r}Q${x0},${t} ${x0 + r},${t}H${x0 + w - r}Q${x0 + w},${t} ${x0 + w},${t + r}V${y(0)}Z" fill="var(--line)"/>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of genes differentially expressed by baseline gene-body methylation bin">
+    ${axes(y, ticks, (t) => `${+(t * 100).toFixed(1)}%`, "differentially expressed", "baseline gene-body methylation")}${bars}
+    <rect class="hit" x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/></svg>`;
+}
+
+const pfmt = (p) => p == null ? "–" : p < 1e-4 ? "< 0.0001" : num(p, 4);
+const PLASTIC = { supported: "supported: less methylated genes change more", opposite: "opposite: less methylated genes change less",
+  "no association": "no association at equal expression", "too few genes": "too few genes" };
+
+function change(st, data) {
+  const ch = st.change;
+  if (!ch) return "";
+  const head = `<h3 style="margin-top:18px">Change under treatment: co-change and plasticity</h3>`;
+  if (ch.reason) return `${head}<div class="card pad"><div class="meta">Not available: ${esc(ch.reason)}</div></div>`;
+  return head + ch.contrasts.map((c) => {
+    const pl = c.plasticity;
+    const rna = c.rnaseq;
+    const lede = `<p class="lede"><b>${esc(c.label)}</b> against <b>${esc(c.reference)}</b>: DESeq2 on the matched RNA-seq libraries finds ${fmt(rna["fdr_lt_0.05"])} of ${fmt(rna.genes_tested)} genes differentially expressed (FDR < 0.05; ${fmt(rna.up)} up, ${fmt(rna.down)} down)${c.methylation_coef ? `; DSS tests the same contrast on methylation as <code>${esc(c.methylation_coef)}</code> (job ${esc(c.methylation_job || "–")})` : ""}.</p>`;
+    let co;
+    if (!c.cochange) {
+      co = `<div class="card pad"><div class="meta">Co-change not available: ${esc(c.cochange_reason)}</div></div>`;
+    } else {
+      const rows = Object.entries(c.cochange).map(([region, t]) => {
+        if (!t.table) return `<tr><td>${esc(region.replace("_", " "))}</td><td colspan="8">${esc(t.verdict)}</td></tr>`;
+        const d = t.directions;
+        const dirs = t.table[0][0] ? `hyper+up ${d.hyper_up} · hyper+down ${d.hyper_down} · hypo+up ${d.hypo_up} · hypo+down ${d.hypo_down}` : "–";
+        return `<tr><td>${esc(region.replace("_", " "))}</td><td class="num">${fmt(t.genes)}</td><td class="num">${fmt(t.dm)}</td><td class="num">${fmt(t.de)}</td>
+          <td class="num">${fmt(t.table[0][0])} (${num(t.expected_both, 1)})</td><td class="num">${num(t.odds_ratio, 2)} (${num(t.ci[0], 2)}–${num(t.ci[1], 2)})</td>
+          <td class="num">${pfmt(t.p)}</td><td>${dirs}</td><td class="num">${num(t.rank_rho, 3)} (p ${pfmt(t.rank_p)})</td><td>${esc(t.verdict)}</td></tr>`;
+      }).join("");
+      const pooled = Object.entries(data.cochange_pooled || {}).map(([region, r]) => r.odds_ratio != null
+        ? `${esc(region.replace("_", " "))}: odds ratio ${num(r.odds_ratio, 2)} (${num(r.ci[0], 2)}–${num(r.ci[1], 2)}), I² ${pct(r.i2)}, ${r.studies} studies`
+        : `${esc(region.replace("_", " "))}: ${r.studies} of ${data.min_pool_studies} studies needed`).join("; ");
+      co = `<p class="lede">Co-change: are genes whose methylation changed (DMGs, DSS FDR < 0.05) also differentially expressed (DEGs)? Genes tested on both sides only. The odds ratio compares the share of DEGs among DMGs with the share among the rest (Fisher's exact test); the rank ρ relates the two Wald statistics over every gene, with no significance cut on either side.</p>
+        <div class="card scroll"><table><thead><tr><th>Region</th><th class="num">Genes</th><th class="num">Methylation changed</th><th class="num">Expression changed</th><th class="num">Both (expected)</th><th class="num">Odds ratio (95% CI)</th><th class="num">p</th><th>Directions of the genes in both</th><th class="num">Rank rho of statistics</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="note">Pooled across studies (random effects): ${pooled || "–"}.</p>`;
+    }
+    let plast;
+    if (!pl || !pl.bins) {
+      plast = `<article class="card pad panel"><h3>Plasticity</h3><div class="meta">Not available: ${esc(pl ? pl.verdict : "no data")}</div></article>`;
+    } else {
+      plast = `<article class="card pad panel" data-chart="plastic-${esc(c.contrast_id)}">
+        <h3>Expression change by baseline gene-body methylation</h3>
+        <div class="meta">Partial ρ ${num(pl.partial_rho, 3)} at equal expression (p ${pfmt(pl.p)}, ${fmt(pl.genes)} genes) · ${esc(PLASTIC[pl.verdict] || pl.verdict)}</div>
+        ${oppChart(pl, [], "plastic", "|log2 fold change|", null)}
+        <ul class="legend"><li><span class="key-line"></span>median</li><li><span class="key-band"></span>middle half of genes</li></ul>
+        <p class="note">|log2FC| of ${esc(c.label)} against ${esc(c.reference)} for genes with DESeq2 base mean ≥ ${fmt(data.plastic_min_mean)}, against the methylation of ${esc(c.reference)}. Held constant: that group's expression.</p>
+      </article>
+      <article class="card pad panel" data-chart="deshare-${esc(c.contrast_id)}">
+        <h3>Share of genes differentially expressed</h3>
+        <div class="meta">DESeq2 FDR < 0.05, in each ${data.bin}% bin of baseline gene-body methylation</div>
+        ${shareChart(pl.de_share || [])}
+        <p class="note">Not adjusted for expression: highly expressed genes have more power to be called. Bins with under 100 genes are left out.</p>
+      </article>`;
+    }
+    const checks = pl && pl.bins ? `<div class="card scroll" style="margin-top:12px"><table><thead><tr><th>Plasticity test</th><th class="num">Genes</th><th class="num">Partial rho</th><th class="num">p</th></tr></thead><tbody>
+        <tr><td>|log2FC|, expression held constant</td><td class="num">${fmt(pl.genes)}</td><td class="num">${num(pl.partial_rho, 3)}</td><td class="num">${pfmt(pl.p)}</td></tr>
+        ${pl.with_noise ? `<tr><td>… and replicate noise held constant too</td><td class="num">${fmt(pl.with_noise.genes)}</td><td class="num">${num(pl.with_noise.partial_rho, 3)}</td><td class="num">${pfmt(pl.with_noise.p)}</td></tr>` : ""}
+        <tr><td>Shrunken |log2FC| (lfcShrink, normal prior), expression held constant</td><td class="num">${fmt(pl.shrunk.genes)}</td><td class="num">${num(pl.shrunk.partial_rho, 3)}</td><td class="num">${pfmt(pl.shrunk.p)}</td></tr>
+        <tr><td>rho in low / mid / high expression</td><td></td><td class="num">${pl.by_expression.map((b) => num(b.rho, 2)).join(" / ")}</td><td></td></tr>
+      </tbody></table></div>` : "";
+    return `${lede}${co}<p class="lede" style="margin-top:12px">Plasticity: do genes with less gene-body methylation at baseline change expression more under treatment? A negative partial ρ supports it. A noisier gene shows a larger fold change by chance, and less methylated genes are noisier (above), so the test is repeated with noise held constant as well.</p><div class="two">${plast}</div>${checks}`;
+  }).join("");
+}
+
 function hover(svg, bins, html) {
   svg.querySelector(".hit").addEventListener("mousemove", (e) => {
     const r = svg.getBoundingClientRect();
@@ -283,6 +357,7 @@ function study(st, data) {
       </article>
     </div>
     ${opportunity(st, data)}
+    ${change(st, data)}
     <h3 style="margin-top:18px">Shape test</h3>
     <p class="lede">Two lines either side of the peak bin (the ${data.bin}% bin with the highest median expression among bins of at least ${fmt(data.min_bin_genes)} genes). Bell-shaped when expression rises significantly below the peak and falls significantly above it. Slopes are in log2(TPM + 1) per 10 points of methylation.</p>
     <div class="card scroll"><table><thead><tr><th>Group</th><th class="num">Genes</th><th class="num">rho</th><th>Shape</th><th class="num">Peak</th><th>Below the peak</th><th>Above the peak</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -322,6 +397,22 @@ load("regulation.json").then((data) => {
           .map((x) => `${esc(x.label)}: ${num(x.opportunity[key].bins[i].median, 3)}`).join("<br>");
         return `<b>${b.lo}–${b.hi}% methylated</b>${fmt(b.genes)} genes<br>` +
           (b.genes ? `median ${num(b.median, 3)} (middle half ${num(b.q1, 3)}–${num(b.q3, 3)})<br>${g}` : "no genes");
+      });
+    }
+    for (const c of (st.change && st.change.contrasts) || []) {
+      const pl = c.plasticity;
+      if (!pl || !pl.bins) continue;
+      const svg = sec.querySelector(`[data-chart="plastic-${c.contrast_id}"] svg`);
+      if (svg) hover(svg, pl.bins, (i) => {
+        const b = pl.bins[i];
+        return `<b>${b.lo}–${b.hi}% methylated at baseline</b>${fmt(b.genes)} genes<br>` +
+          (b.genes ? `median |log2FC| ${num(b.median, 3)} (middle half ${num(b.q1, 3)}–${num(b.q3, 3)})` : "no genes");
+      });
+      const bar = sec.querySelector(`[data-chart="deshare-${c.contrast_id}"] svg`);
+      if (bar && pl.de_share) hover(bar, pl.de_share, (i) => {
+        const b = pl.de_share[i];
+        return `<b>${b.lo}–${b.hi}% methylated at baseline</b>${fmt(b.genes)} genes<br>` +
+          (b.share != null ? `${num(b.share * 100, 1)}% differentially expressed` : "no genes");
       });
     }
     const ps = st.pooled.promoter;

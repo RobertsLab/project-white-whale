@@ -790,6 +790,58 @@ def differential_cmd(study_ids, all_studies, engine, plan_only):
         raise click.ClickException("failed: " + ", ".join(failed))
 
 
+@main.command("rnaseq-differential")
+@click.option("--study", "study_ids", multiple=True, required=True, help="Study ID (repeatable).")
+@click.option("--engine", type=click.Choice(["docker", "apptainer", "local"]), default="docker", show_default=True,
+              help="How to run deseq2.R: the pinned DESeq2 container through Docker or Apptainer, or Rscript on PATH.")
+@click.option("--plan", "plan_only", is_flag=True, help="Show the design and contrasts; fit nothing.")
+def rnaseq_differential_cmd(study_ids, engine, plan_only):
+    """Differential expression between the paired RNA-seq groups of a study, with DESeq2 (PLAN.md §7.2,
+    items 4-5). Every group in paired_rnaseq.match is tested against the first.
+
+    Writes data/studies/<ID>/rnaseq/differential/: design.tsv, contrasts.tsv, one table per contrast,
+    run_info.tsv and summary.yaml."""
+    from whale.rnaseq_differential import (
+        RnaseqDifferentialError,
+        out_dir,
+        plan,
+        run,
+        write_inputs,
+        write_summary,
+    )
+
+    repo = _repo()
+    failed = []
+    for sid in study_ids:
+        try:
+            p = plan(repo, sid)
+        except RnaseqDifferentialError as exc:
+            click.echo(click.style(f"{sid}: {exc}", fg="yellow"))
+            failed.append(sid)
+            continue
+        click.echo(click.style(sid, bold=True) + f": {len(p['design'])} libraries, {p['formula']}")
+        for c in p["contrasts"]:
+            meth = f" (methylation: {c['methylation_coef']})" if c["methylation_coef"] else " (no methylation coefficient)"
+            click.echo(f"  {c['contrast_id']}: {c['label']} vs {c['reference_label']}{meth}")
+        if plan_only:
+            continue
+        dest = out_dir(repo, sid)
+        write_inputs(p, dest)
+        try:
+            run(repo, sid, engine)
+        except RnaseqDifferentialError as exc:
+            click.echo(click.style(str(exc), fg="red"))
+            failed.append(sid)
+            continue
+        s = write_summary(p, dest)
+        for c in s["contrasts"]:
+            click.echo(f"  {c['contrast_id']}: {c['genes_tested']} genes tested; FDR < 0.05: {c['fdr_lt_0.05']} "
+                       f"({c['up']} up, {c['down']} down)")
+        click.echo(f"  wrote {dest.relative_to(repo)}/")
+    if failed:
+        raise click.ClickException("failed: " + ", ".join(failed))
+
+
 # --- claims ------------------------------------------------------------------
 
 @main.command("start-study")

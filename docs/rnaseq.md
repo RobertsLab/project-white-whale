@@ -2,7 +2,10 @@
 
 Goal 2 (PLAN.md §7.2) relates each study's methylation to gene expression
 (the analyses: [docs/regulation.md](regulation.md); they need the study YAML's
-`paired_rnaseq.match`).
+`paired_rnaseq.match`). Differential expression between the matched groups,
+for co-change and plasticity, is `whale rnaseq-differential --study <ID>`
+(DESeq2; described in docs/regulation.md), written to
+`data/studies/<ID>/rnaseq/differential/`.
 For every study whose registration names RNA-seq under
 `paired_rnaseq.bioproject`, `workflows/rnaseq` quantifies those libraries
 against the same reference bundle, with the same gene IDs, as the methylomes.
