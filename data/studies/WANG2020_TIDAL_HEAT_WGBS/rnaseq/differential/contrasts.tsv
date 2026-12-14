@@ -1,0 +1,2 @@
+contrast_id	group	label	reference_label	methylation_coef	formula
+temperatureH	g1	35 C, 6 h	before heat (0 h)	temperatureH	~ isolate + group

@@ -1,11 +1,12 @@
 # Methylation and expression: `whale build-regulation`
 
 Goal 2 asks what DNA methylation does to gene expression (PLAN.md §7.2). This
-page covers analysis 1, **level**, and a first test of the **transcriptional
+page covers analysis 1, **level**; a first test of the **transcriptional
 opportunity** hypothesis, which touches analyses 2 (variability) and 3
-(isoforms). `whale build-regulation` builds it from the studies merged to
-`main`, and the page is published at `atlas/regulation.html`. Analyses 4–5
-(co-change, plasticity) are not built yet.
+(isoforms); and analyses 4, **co-change**, and 5, **plasticity**, which need the
+study's differential expression (`whale rnaseq-differential`, below).
+`whale build-regulation` builds it from the studies merged to `main`, and the
+page is published at `atlas/regulation.html`.
 
 ## Which studies
 
@@ -159,16 +160,107 @@ with the reason, and the rest is built as usual.
 - Isoform entropy is limited by the annotation (RefSeq isoforms) and by
   short-read quantification of overlapping transcripts.
 
+## Change under treatment: co-change and plasticity
+
+Both analyses compare the matched groups, so they need a differential test on
+each side:
+
+- **Methylation:** the study's DSS results (`whale differential`,
+  [docs/differential.md](differential.md)), from the additive model's test of
+  the contrast's coefficient.
+- **Expression:** `whale rnaseq-differential --study <ID>` runs DESeq2 1.50.2
+  (pinned container `quay.io/biocontainers/bioconductor-deseq2:1.50.2--r45ha27e39d_0`,
+  through Docker or Apptainer; script `workflows/differential/deseq2.R`) on the
+  study's committed Salmon gene counts.
+  - **Design:** the passing RNA-seq libraries of the matched groups, every
+    group against the first (the reference), with the `replicates_within`
+    columns as covariates when they vary within a group. WANG2020 is
+    `~ isolate + group` over 24 libraries.
+  - **Counts:** Salmon's estimated reads, rounded, with each library's average
+    transcript length as the offset (as tximport does). Genes need ≥ 10 reads
+    in ≥ 3 libraries.
+  - **Test:** Wald test, Benjamini-Hochberg with DESeq2's independent
+    filtering, significant at FDR < 0.05. `log2fc_shrunk` is lfcShrink with the
+    normal prior.
+  - **Naming:** the contrast takes the name DSS gives the same coefficient
+    (factor id + level, e.g. `temperatureH`), found from the one design factor
+    in which the two groups' `methylation` selectors differ. That is how the
+    two sides are joined. A contrast with no such factor gets plasticity only.
+  - **Output** (committed): `data/studies/<ID>/rnaseq/differential/` holds
+    `design.tsv`, `contrasts.tsv`, `<contrast>.tsv.gz` (gene_id, base_mean,
+    log2fc, lfc_se, stat, p, fdr, log2fc_shrunk), `run_info.tsv` and
+    `summary.yaml`.
+
+**Co-change (analysis 4).** Over genes tested on both sides:
+
+- **2 × 2 table:** differentially methylated genes (DMGs, DSS FDR < 0.05)
+  against differentially expressed genes (DEGs, DESeq2 FDR < 0.05). It reports
+  the overlap, the overlap expected by chance, the odds ratio with its 95%
+  interval (0.5 added to every cell when one is zero), and Fisher's exact
+  p-value. "Enriched" means significantly more overlap than chance.
+- **Directions** of the genes in both sets: hyper + up, hyper + down, hypo + up,
+  hypo + down.
+- **Rank ρ** of the two Wald statistics over every gene, with no significance
+  cut on either side.
+- **Across studies:** a DerSimonian-Laird random-effects odds ratio with I², per
+  region, once at least 3 studies have a co-change table.
+
+**Plasticity (analysis 5).** Do genes with less gene-body methylation at
+baseline change expression more?
+
+- **Measure:** |log2FC| of the contrast, for genes with DESeq2 base mean ≥ 20.
+- **Test:** partial Spearman ρ against the reference group's gene-body
+  methylation, with the reference group's expression held constant, as in the
+  opportunity tests. "Supported" means a significantly negative partial ρ.
+- **Checks reported alongside:**
+  - the same test with the gene's replicate noise also held constant: a
+    noisier gene shows a larger fold change by chance alone, and less
+    methylated genes are noisier;
+  - the same test on the shrunken |log2FC|;
+  - the share of genes called differentially expressed in each methylation bin.
+- **Why unshrunken:** the normal prior shrinks large true changes hard. For
+  WANG2020's heat-shock genes it turns HSP68's log2FC of 8 into 0.5. So the main
+  test uses the unshrunken fold change on genes with enough reads.
+
+**WANG2020** (35 C 6 h against before heat, `temperatureH`):
+
+- **Expression:** 488 of 23,421 genes differ (320 up, 168 down). The strongest
+  are heat-shock genes: HSP68 copies at log2FC ≈ 8, and BAG3.
+- **Co-change: none.** None of the 38 differentially methylated genes (gene
+  body) is differentially expressed, against 0.8 expected by chance (odds ratio
+  0.61, 95% interval 0.04–10, p = 1). Promoters: 0 of 30, against 0.6
+  expected. The two statistics barely rank together over all genes (ρ 0.017
+  for gene bodies, 0.008 for promoters). With only 53 genes changing
+  methylation in 6 h, the test has little power. The interval is wide.
+- **Plasticity: supported.** Partial ρ is −0.23 over 18,658 genes.
+  - With replicate noise also held constant: −0.17.
+  - Shrunken |log2FC|: −0.10.
+  - Within each expression tertile: −0.15, −0.24 and −0.27.
+  - Median |log2FC| falls from 0.14 in unmethylated genes to 0.06–0.07 at
+    50–80% methylation.
+  - 2.7% of unmethylated genes are called differentially expressed, against
+    about 1% at 50–70%.
+
+**Caveats:**
+- Methylation was measured once per animal pool at each time point, so
+  "baseline" methylation is that of the 0 h pools. It is not the same animals
+  measured before and after heat.
+- A 6 h heat shock is short for methylation to change. The co-change result
+  says the response is not driven by methylation changes at this time scale.
+  It does not rule out a role of baseline methylation, which is what
+  plasticity tests.
+
 ## Outputs (`site/atlas/data/`, built in CI, not committed)
 
 | File | What |
 |---|---|
-| `regulation.json` | everything the page shows: per study, its groups, bins, shape tests, promoter strata and per-sample results |
-| `tables/regulation.<STUDY_ID>.tsv.gz` | one row per gene: promoter CpG o/e and tertile, the number of annotated isoforms, then gene-body and promoter methylation, expression, isoform entropy and adjusted noise for each group and for all groups |
+| `regulation.json` | everything the page shows: per study, its groups, bins, shape tests, promoter strata, per-sample results, and co-change and plasticity per contrast; the pooled co-change across studies |
+| `tables/regulation.<STUDY_ID>.tsv.gz` | one row per gene: promoter CpG o/e and tertile, the number of annotated isoforms, then gene-body and promoter methylation, expression, isoform entropy and adjusted noise for each group and for all groups; per contrast, log2FC and its FDR, and the methylation difference and FDR in gene body and promoter |
 
 ```bash
-whale build-gene-info        # once per assembly: gene table with promoter composition, and tx2gene
-whale build-regulation       # writes site/atlas/data/regulation.json (fetches transcript matrices)
+whale build-gene-info                       # once per assembly: gene table with promoter composition, and tx2gene
+whale rnaseq-differential --study <ID>      # once per study: DESeq2 between the matched groups (committed)
+whale build-regulation                      # writes site/atlas/data/regulation.json (fetches transcript matrices)
 ```
 
 ## Caveats shown with the results
