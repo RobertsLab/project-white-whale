@@ -237,6 +237,7 @@ function change(st, data) {
   const head = `<h3 style="margin-top:18px">Change under treatment: co-change and plasticity</h3>`;
   if (ch.reason) return `${head}<div class="card pad"><div class="meta">Not available: ${esc(ch.reason)}</div></div>`;
   return head + ch.contrasts.map((c) => {
+    if (c.skipped) return `<div class="card pad"><div class="meta"><b>${esc(c.label)}</b> against <b>${esc(c.reference)}</b>: not analysed; ${esc(c.skipped)}</div></div>`;
     const pl = c.plasticity;
     const rna = c.rnaseq;
     const lede = `<p class="lede"><b>${esc(c.label)}</b> against <b>${esc(c.reference)}</b>: DESeq2 on the matched RNA-seq libraries finds ${fmt(rna["fdr_lt_0.05"])} of ${fmt(rna.genes_tested)} genes differentially expressed (FDR < 0.05; ${fmt(rna.up)} up, ${fmt(rna.down)} down)${c.methylation_coef ? `; DSS tests the same contrast on methylation as <code>${esc(c.methylation_coef)}</code> (job ${esc(c.methylation_job || "–")})` : ""}.</p>`;

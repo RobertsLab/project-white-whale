@@ -76,6 +76,7 @@ from whale.checksums import sha256_file
 from whale.dashboard import GENE_MIN_CPGS, _git, summaries_on_main
 from whale.reference import gene_info_path, read_gene_info, read_tx2gene, tx2gene_path
 from whale.registry import load_studies
+from whale.rnaseq_differential import units as rna_units
 
 CLASSES = ("gene_body", "promoter")
 BIN = 10                    # % methylation per bin
@@ -582,22 +583,30 @@ def _cells(sheet: list[dict], libs: list[str], within: list[str]) -> list[list[s
     return list(out.values())
 
 
-def changes(d: Path, genes: list[str], baseline: dict[str, np.ndarray], match: list[dict],
+def changes(d: Path, genes: list[str], baselines: dict[str, dict[str, np.ndarray]], match: list[dict],
             gene_cols: dict[str, np.ndarray]) -> dict:
     """Co-change (§7.2 item 4) and plasticity (item 5) for every contrast of the study's RNA-seq
     differential (`whale rnaseq-differential`), against the DSS test of the same coefficient.
+    `baselines` holds each comparison set's reference group (set "" when match has no sets).
     Adds the per-gene values to gene_cols."""
     s = d / "rnaseq" / "differential" / "summary.yaml"
     if not s.exists():
         return {"reason": "no differential expression (run `whale rnaseq-differential`)", "contrasts": []}
-    if "body" not in baseline:
+    if not baselines:
         return {"reason": "the reference group has no passing libraries", "contrasts": []}
     out = []
     for c in (yaml.safe_load(s.read_text()) or {}).get("contrasts") or []:
         cid = c["contrast_id"]
+        baseline = baselines.get(str(c.get("set") or ""))
+        if baseline is None:
+            out.append({"contrast_id": cid, "set": c.get("set"), "label": c.get("label"),
+                        "reference": c.get("reference"), "methylation_coef": c.get("methylation_coef"),
+                        "skipped": "the reference group of its set has no passing libraries on one side"})
+            continue
         rna = _gene_columns(d / "rnaseq" / "differential" / f"{cid}.tsv.gz", genes,
                             ["base_mean", "log2fc", "stat", "fdr", "log2fc_shrunk"])
-        entry = {"contrast_id": cid, "label": c.get("label"), "reference": c.get("reference"),
+        entry = {"contrast_id": cid, **({"set": c["set"]} if c.get("set") else {}),
+                 "label": c.get("label"), "reference": c.get("reference"),
                  "methylation_coef": c.get("methylation_coef"),
                  "rnaseq": {k: c.get(k) for k in ("genes_tested", "fdr_lt_0.05", "up", "down")},
                  "plasticity": plasticity_test(baseline["body"], rna["base_mean"], rna["log2fc"],
@@ -700,10 +709,14 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict], *, transcripts: Path 
         return _nanmean_rows(iso[:, cols]) if iso is not None and cols else None
 
     def noise_cells(libs_: list[str]) -> list[np.ndarray]:
+        """Noise between the samples of each replicate cell; a sample's libraries (one pool sequenced
+        twice, say) are averaged first, so that technical repeats do not count as replicates."""
         out = []
         for cell in _cells(rna_sheet, libs_, within):
-            if len(cell) >= MIN_REPLICATES:
-                out.append(on_genes(adjusted_noise(tpm[:, [rna_col[x] for x in cell]])))
+            samples = rna_units(rna_sheet, cell, shared).values()
+            if len(samples) >= MIN_REPLICATES:
+                m = np.column_stack([tpm[:, [rna_col[x] for x in ls]].mean(1) for ls in samples])
+                out.append(on_genes(adjusted_noise(m)))
         return out
 
     def noise(cells: list[np.ndarray]) -> np.ndarray | None:
@@ -740,8 +753,11 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict], *, transcripts: Path 
     rna_col = {lib: j for j, lib in enumerate(rlibs)}
     groups, per_sample, used_rna, all_cells = [], [], set(), []
     gene_cols: dict[str, np.ndarray] = {}
-    baseline: dict[str, np.ndarray] = {}
-    for m in reg["paired_rnaseq"]["match"]:
+    baselines: dict[str, dict[str, np.ndarray]] = {}
+    first_of_set: dict[str, int] = {}
+    for k, m in enumerate(reg["paired_rnaseq"]["match"]):
+        first_of_set.setdefault(str(m.get("set") or ""), k)
+    for k, m in enumerate(reg["paired_rnaseq"]["match"]):
         label = m.get("label") or " / ".join(f"{v}" for v in m["methylation"].values())
         wl = [x for x in _select(wgbs_sheet, m["methylation"], wgbs_ok) if x in lib_col]
         rl = [x for x in _select(rna_sheet, m["rnaseq"], rna_ok) if x in rna_col]
@@ -759,16 +775,19 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict], *, transcripts: Path 
         iso_g, cells = isoforms(rl), noise_cells(rl)
         all_cells += cells
         noise_g = noise(cells)
-        if not baseline:                               # the first matched group is the reference
-            baseline.update(body=body, expr=expr, noise=noise_g)
+        set_ = str(m.get("set") or "")
+        if first_of_set[set_] == k:                    # the first matched group of each set is its reference
+            baselines[set_] = {"body": body, "expr": expr, "noise": noise_g}
         if iso_g is not None:
             gene_cols[f"{label}.isoform_entropy"] = iso_g
         if noise_g is not None:
             gene_cols[f"{label}.noise"] = noise_g
         units = _units(wgbs_sheet, wl, shared)
-        groups.append({"label": label, "methylation": m["methylation"], "rnaseq": m["rnaseq"],
+        groups.append({"label": label, **({"set": set_} if set_ else {}),
+                       "methylation": m["methylation"], "rnaseq": m["rnaseq"],
                        "methylation_libraries": len(wl), "samples": len(units), "rnaseq_libraries": len(rl),
-                       "noise_cells": [len(c) for c in _cells(rna_sheet, rl, within)],
+                       "rnaseq_samples": len(rna_units(rna_sheet, rl, shared)),
+                       "noise_cells": [len(rna_units(rna_sheet, c, shared)) for c in _cells(rna_sheet, rl, within)],
                        "gene_body": level(body, expr), "promoter": promoter(prom, expr),
                        "opportunity": opportunity(body, expr, iso_g, noise_g)})
         for unit, ulibs in units.items():
@@ -800,7 +819,7 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict], *, transcripts: Path 
         if noise_all is not None:
             gene_cols["all.noise"] = noise_all
 
-    change = changes(d, genes, baseline, reg["paired_rnaseq"]["match"], gene_cols)
+    change = changes(d, genes, baselines, reg["paired_rnaseq"]["match"], gene_cols)
 
     unmatched = sorted(set(rlibs) & rna_ok - used_rna)
     result = {
