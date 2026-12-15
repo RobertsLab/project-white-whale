@@ -7,7 +7,8 @@
 # generations.
 #
 # The paper describes one family (Fa.32). The deposit also has family 11
-# (F11), 23 libraries the paper's text does not mention.
+# (F11), 23 libraries the paper does not mention; the first author's thesis
+# (Fallet 2019, HAL tel-03059708) describes both.
 
 study_id: FALLET2022_MICROBIAL_TRANSGEN_WGBS
 aree_study_id: null
@@ -23,7 +24,7 @@ accessions:
 
 citation: "Fallet M, Montagnani C, Petton B, Dantan L, de Lorgeril J, Comarmond S, Chaparro C, Toulza E, Boitard S, Escoubas JM, Vergnes A, Le Grand J, Bulla I, Gueguen Y, Vidal-Dupiol J, Grunau C, Mitta G, Cosseau C (2022). Early life microbial exposures shape the Crassostrea gigas immune system for lifelong and intergenerational disease protection. Microbiome 10:85."
 species: "Magallana gigas"
-population: "Ifremer hatchery lines (Argenton and Bouin, bio-secured). Per the paper: F0 is one biparental family, Fa.32, from wild genitors of the Vidourle river delta, chosen for intermediate POMS susceptibility; F1 (March 2016) and F2 (March 2017) are multiparental crosses of about 100 full-sib genitors. The deposit (BioSample isolate) also has Family_11, which the paper's text does not describe."
+population: "Ifremer hatchery lines (Argenton and Bouin, bio-secured). Per the paper: F0 is one biparental family, Fa.32, from wild genitors of the Vidourle river delta, chosen for intermediate POMS susceptibility; F1 (March 2016) and F2 (March 2017) are multiparental crosses of about 100 full-sib genitors. The deposit (BioSample isolate) also has Family_11, which the paper does not describe; per the first author's thesis it is a second biparental family from wild genitors of Dellec (bay of Brest), chosen for POMS sensitivity, reared and exposed alongside Fa.32."
 original_assembly: "C. gigas genome version 9 (oyster_v9)"
 
 chemistry: wgbs
@@ -34,7 +35,7 @@ samples:
   n_runs: 47
   n_libraries: 47
   sample_unit: pool
-  pool_size: null        # larvae 10,000-20,000 per pool; juveniles not stated in the text
+  pool_size: null        # varies: 10,000-20,000 whole larvae (day 10) or 10 whole juveniles, shell removed (day 120); per library in sample_curation.tsv
   tissues: [whole_body]
   life_stages: [d_larva, juvenile]
   sexes_recorded: false
@@ -77,7 +78,7 @@ data_availability:
   raw_data_available: true
   fastq_size_gb: 856.6
   published_dml_dmr_tables: true
-  access_notes: "Raw paired-end FASTQ public in SRA/ENA under PRJNA609264 (first public 2023-01-11), all on the gannet mirror. The paper's DMR, DMG and DMP tables (DMRseq, Fa.32, v9 assembly) are in its Additional file 9; per-sample QC in Additional file 2."
+  access_notes: "Raw paired-end FASTQ public in SRA/ENA under PRJNA609264 (first public 2023-01-11), all on the gannet mirror. The paper's DMR, DMG and DMP tables (DMRseq, v9 assembly) are in its Additional file 9; per-sample QC in Additional file 2. The paper presents the DMRs as Fa.32's, but their counts (4325, 4985, 5531, 5207) are the ones the first author's thesis gives for Fa.11 (Fa.32: 3407, 4131, 4049, 6781), so which family they come from is uncertain."
 
 quality_flags:
   - pooled_libraries
@@ -92,13 +93,18 @@ limitations: >
   F2 differences can be inherited genetic as well as epigenetic; the paper's
   pooled WGS found no selection. (3) Generation is confounded with year (2016
   vs 2017) and with sequencing batch. (4) Family 11 (23 of 47 libraries) is
-  in the deposit but not in the paper's text; its rearing and exposure are
-  assumed to match Fa.32's from the labels and BioSample attributes only.
+  in the deposit but not in the paper; its rearing, exposure and pooling are
+  those of Fa.32 per the first author's thesis, whose per-library read
+  counts match the 23 runs.
   (5) Larvae and juveniles differ in tissue composition; the paper reports
   that methylation clusters by stage, not treatment. (6) One library missing
   (F11-J10-F2-NSI-3: RNA-seq only). (7) Spike-in and library kit not stated;
   conversion is estimated from non-CpG context. (8) The backlog listed 625 GB;
-  ENA reports 856.6 GB (916.3 GB on the mirror).
+  ENA reports 856.6 GB (916.3 GB on the mirror). (9) Juvenile age: the
+  paper says day 120, the deposit and thesis 4 months, and the paper's
+  Additional file 1 Table 3 gives day 111 (F1) and day 97 (F2) at disease
+  induction. (10) Which family the published DMRs come from is uncertain
+  (data_availability).
 
 provenance:
   registered_by: "STEVEN"
@@ -113,8 +119,20 @@ provenance:
     47 runs, 47 libraries, 47 BioSamples, 6 per group except
     Exposed_F2_Larvae (5). Labels (C/NSI, J10/EMP-H0, F1/F2, F11/F32) agree
     with the BioSample isolation_source, dev_stage/age, generation and
-    isolate. Design details from the paper's main text (PMC9167547); its
-    supplements were not read.
+    isolate. Design details from the paper's main text (PMC9167547).
+    Samples curated (data/studies/FALLET2022_MICROBIAL_TRANSGEN_WGBS/sample_curation.tsv,
+    2026-12-14) by two curators independently from ENA, every BioSample,
+    the paper with Additional files 1, 2, 3 and 9, and Fallet's 2019 thesis
+    (Chapter 2, Supplementary file 1). They agreed on animal, tissue, life
+    stage, sex and ploidy for all 47 libraries. Every library is its own
+    pool: 10,000-20,000 whole larvae at day 10, or 10 whole juveniles (shell
+    removed) at 4 months. Fa.32's 24 libraries match the paper's Additional
+    file 2 by read count (high confidence); Fa.11's 23 match the thesis's
+    Supplementary Table 7 (medium). One curator did not find the thesis and
+    left Fa.11's pooling unknown; settled from the thesis. Sex, ploidy and
+    library kit are not stated anywhere ('NEBNext_Index' in the library
+    names names only the index adapters).
   source_links:
     - "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA609264"
     - "https://doi.org/10.1186/s40168-022-01280-5"
+    - "https://theses.hal.science/tel-03059708"
