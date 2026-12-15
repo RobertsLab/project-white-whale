@@ -53,6 +53,26 @@ is intertidal and which subtidal. Libraries that failed QC are dropped on both
 sides. RNA-seq libraries no group selects, such as WANG2020's 24 h time point,
 are counted on the page and left out.
 
+**Comparison sets.** By default every group is compared with the first group of
+the list. A study with several strata, such as FALLET2022 (two families, two
+generations, larvae and juveniles), gives each group a `set`. Each group is then
+compared with the first group of its own set, and each set gets its own DESeq2
+model, so larvae and juveniles do not share one dispersion trend. Contrast names
+are prefixed with the set (`juveniles_F1.isolation_sourceExposed`), and
+plasticity uses the set's reference group as the baseline.
+
+```yaml
+  match:
+    - {label: "F1 juveniles, UV", set: "juveniles F1", methylation: {...}, rnaseq: {...}}
+    - {label: "F1 juveniles, exposed", set: "juveniles F1", methylation: {...}, rnaseq: {...}}
+```
+
+**Pools sequenced more than once.** RNA-seq libraries that share a BioSample are
+one sample: one pool sequenced as two libraries, as for FALLET2022's larvae.
+DESeq2 sums their counts, and expression noise averages their TPM before
+comparing samples, so a technical repeat never counts as a replicate. Studies
+flagged `shared_biosample` keep every library apart.
+
 ## What is computed
 
 Methylation and expression are first worked out per group, then the analyses
@@ -172,13 +192,14 @@ each side:
   (pinned container `quay.io/biocontainers/bioconductor-deseq2:1.50.2--r45ha27e39d_0`,
   through Docker or Apptainer; script `workflows/differential/deseq2.R`) on the
   study's committed Salmon gene counts.
-  - **Design:** the passing RNA-seq libraries of the matched groups, every
-    group against the first (the reference), with the `replicates_within`
-    columns as covariates when they vary within a group. WANG2020 is
-    `~ isolate + group` over 24 libraries.
-  - **Counts:** Salmon's estimated reads, rounded, with each library's average
-    transcript length as the offset (as tximport does). Genes need ≥ 10 reads
-    in ≥ 3 libraries.
+  - **Design:** the passing RNA-seq samples of the matched groups, every
+    group against the first group of its comparison set (the reference), one
+    model per set, with the `replicates_within` columns as covariates when
+    they vary within a group. WANG2020 has one set, `~ isolate + group` over
+    24 libraries.
+  - **Counts:** Salmon's estimated reads, rounded, with each sample's average
+    transcript length as the offset (as tximport does); libraries of one
+    BioSample are summed first. Genes need ≥ 10 reads in ≥ 3 samples of the set.
   - **Test:** Wald test, Benjamini-Hochberg with DESeq2's independent
     filtering, significant at FDR < 0.05. `log2fc_shrunk` is lfcShrink with the
     normal prior.
