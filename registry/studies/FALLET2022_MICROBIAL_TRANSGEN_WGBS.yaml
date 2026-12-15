@@ -45,6 +45,41 @@ paired_rnaseq:
   relationship: same_animals
   bioproject: "PRJNA609264"
   notes: "Same BioProject: 119 RNA-Seq runs (HiSeq 4000; NEB stranded mRNA). 35 of the 47 WGBS libraries share their BioSample with RNA-seq runs, i.e. the same pools; the other 12 have no RNA-seq of the same BioSample. Also in the project, not processed: 222 16S amplicon runs and 3 WGS runs (pools of 30 day-120 juveniles, used by the paper to rule out selection)."
+  match:
+    - label: "F1 larvae Fa.32, UV"
+      set: "larvae F1"
+      methylation: {dev_stage: "Larvae", generation: "F1", isolate: "Family_32", isolation_source: "UV"}
+      rnaseq: {dev_stage: "Larvae", generation: "F1", isolate: "Family_32", age: "J10", isolation_source: "UV"}
+    - label: "F1 larvae Fa.32, exposed"
+      set: "larvae F1"
+      methylation: {dev_stage: "Larvae", generation: "F1", isolate: "Family_32", isolation_source: "Exposed"}
+      rnaseq: {dev_stage: "Larvae", generation: "F1", isolate: "Family_32", age: "J10", isolation_source: "Exposed"}
+    - label: "F2 larvae Fa.11, UV"
+      set: "larvae F2"
+      methylation: {dev_stage: "Larvae", generation: "F2", isolate: "Family_11", isolation_source: "UV"}
+      rnaseq: {dev_stage: "Larvae", generation: "F2", isolate: "Family_11", age: "J10", isolation_source: "UV"}
+    - label: "F2 larvae Fa.11, exposed"
+      set: "larvae F2"
+      methylation: {dev_stage: "Larvae", generation: "F2", isolate: "Family_11", isolation_source: "Exposed"}
+      rnaseq: {dev_stage: "Larvae", generation: "F2", isolate: "Family_11", age: "J10", isolation_source: "Exposed"}
+    - label: "F1 juveniles, UV"
+      set: "juveniles F1"
+      methylation: {dev_stage: "Juvenile", generation: "F1", isolation_source: "UV"}
+      rnaseq: {dev_stage: "Juvenile", generation: "F1", age: "4 months", isolation_source: "UV"}
+    - label: "F1 juveniles, exposed"
+      set: "juveniles F1"
+      methylation: {dev_stage: "Juvenile", generation: "F1", isolation_source: "Exposed"}
+      rnaseq: {dev_stage: "Juvenile", generation: "F1", age: "4 months", isolation_source: "Exposed"}
+    - label: "F2 juveniles, UV"
+      set: "juveniles F2"
+      methylation: {dev_stage: "Juvenile", generation: "F2", isolation_source: "UV"}
+      rnaseq: {dev_stage: "Juvenile", generation: "F2", age: "4 months", isolation_source: "UV"}
+    - label: "F2 juveniles, exposed"
+      set: "juveniles F2"
+      methylation: {dev_stage: "Juvenile", generation: "F2", isolation_source: "Exposed"}
+      rnaseq: {dev_stage: "Juvenile", generation: "F2", age: "4 months", isolation_source: "Exposed"}
+  match_note: "Matched by group within each stage x generation; each comparison set tests exposed against UV pools (whale rnaseq-differential), with the DSS exposure model of the same stage and generation as its methylation counterpart. RNA-seq of day-10 larvae exists for one family per generation (Fa.32 in F1, Fa.11 in F2), so the larval groups are that family on both sides; juveniles pool both families, with family as a covariate (replicates_within). Each larval pool was sequenced as two RNA-seq libraries, summed into one sample. Left out: RNA-seq at J2, J35 and the EMP H3-H24 challenge time points (no methylation counterpart), and F11-J10-F2-NSI-3, whose RNA-seq has no WGBS of the same pool but is still an exposed F2 Fa.11 larval pool and so is included on the RNA-seq side."
+  replicates_within: [isolate]
 
 # 2 families x 2 treatments x 2 generations x 2 stages x 3 pools = 48; 47
 # deposited (Exposed_F2_Larvae has 5: F11-J10-F2-NSI-3 has no WGBS run).
@@ -71,6 +106,18 @@ factors:
     factor_standardized: genotype_or_population
     levels: ["Family_11", "Family_32"]
     reference_level: null
+
+# Family is a block (no reference level). `exposure` is the methylation
+# counterpart of each paired_rnaseq set.
+differential:
+  models:
+    - id: main
+      formula: "~ isolate + dev_stage + generation + isolation_source"
+      note: study-wide additive model, family as a block
+    - id: exposure
+      formula: "~ isolate + isolation_source"
+      within: [dev_stage, generation]
+      note: exposed vs UV within each stage x generation, family as a block
 
 goals: [1, 2]
 

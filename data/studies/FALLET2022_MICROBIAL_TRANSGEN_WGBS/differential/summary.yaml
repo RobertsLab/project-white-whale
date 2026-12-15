@@ -1,0 +1,181 @@
+# Written by `whale differential` (src/whale/differential.py, workflows/differential/dss.R).
+study_id: FALLET2022_MICROBIAL_TRANSGEN_WGBS
+generated_on: '2026-12-15'
+genome_assembly: GCF_963853765.1
+snp_mask: GCF_963853765.1.snpmask.v1
+gene_tables_from_run: intergalactic_chandrasekhar
+method:
+  test: DSS beta-binomial regression (DMLfit.multiFactor, Wald test per coefficient)
+  dss_version: 2.58.0
+  container: quay.io/biocontainers/bioconductor-dss:2.58.0--r45h01b2380_0
+  site: 'one gene: its summed methylated and total calls in the region'
+  filter:
+    min_cpgs: 5
+    min_calls: 10
+    every_unit: true
+  fdr: Benjamini-Hochberg within each job, region and coefficient; significant at
+    < 0.05
+  units: libraries of one BioSample summed into one unit
+  sensitivity: repeated without units more than 3 SD from the mean on gene-body PC1
+    or PC2
+quality_flags:
+- pooled_libraries
+- confounded_design
+- sex_unknown
+units: 46
+skipped: []
+jobs:
+- job_id: main
+  model: main
+  formula: ~ isolate + dev_stage + generation + isolation_source
+  stratum: null
+  units: 46
+  all_units:
+    units: 46
+    regions:
+      gene_body:
+        genes_tested: 31917
+        tests:
+          dev_stageJuvenile:
+            fdr_lt_0.05: 7449
+            lambda: 2.968
+            up: 1911
+            down: 5538
+            and_abs_diff_ge_10: 743
+          generationF2:
+            fdr_lt_0.05: 3330
+            lambda: 2.009
+            up: 248
+            down: 3082
+            and_abs_diff_ge_10: 3
+          isolation_sourceExposed:
+            fdr_lt_0.05: 4
+            lambda: 0.86
+            up: 2
+            down: 2
+            and_abs_diff_ge_10: 0
+      promoter:
+        genes_tested: 30959
+        tests:
+          dev_stageJuvenile:
+            fdr_lt_0.05: 2483
+            lambda: 1.883
+            up: 518
+            down: 1965
+            and_abs_diff_ge_10: 333
+          generationF2:
+            fdr_lt_0.05: 79
+            lambda: 1.3
+            up: 15
+            down: 64
+            and_abs_diff_ge_10: 1
+          isolation_sourceExposed:
+            fdr_lt_0.05: 0
+            lambda: 0.968
+            up: 0
+            down: 0
+            and_abs_diff_ge_10: 0
+- job_id: exposure.Larvae.F1
+  model: exposure
+  formula: ~ isolate + isolation_source
+  stratum: dev_stage=Larvae,generation=F1
+  units: 11
+  all_units:
+    units: 11
+    regions:
+      gene_body:
+        genes_tested: 32136
+        tests:
+          isolation_sourceExposed:
+            fdr_lt_0.05: 1
+            lambda: 0.544
+            up: 1
+            down: 0
+            and_abs_diff_ge_10: 0
+      promoter:
+        genes_tested: 31447
+        tests:
+          isolation_sourceExposed:
+            fdr_lt_0.05: 14
+            lambda: 0.822
+            up: 11
+            down: 3
+            and_abs_diff_ge_10: 2
+- job_id: exposure.Larvae.F2
+  model: exposure
+  formula: ~ isolate + isolation_source
+  stratum: dev_stage=Larvae,generation=F2
+  units: 11
+  all_units:
+    units: 11
+    regions:
+      gene_body:
+        genes_tested: 32160
+        tests:
+          isolation_sourceExposed:
+            fdr_lt_0.05: 89
+            lambda: 1.879
+            up: 6
+            down: 83
+            and_abs_diff_ge_10: 7
+      promoter:
+        genes_tested: 31594
+        tests:
+          isolation_sourceExposed:
+            fdr_lt_0.05: 59
+            lambda: 1.38
+            up: 6
+            down: 53
+            and_abs_diff_ge_10: 8
+- job_id: exposure.Juvenile.F1
+  model: exposure
+  formula: ~ isolate + isolation_source
+  stratum: dev_stage=Juvenile,generation=F1
+  units: 12
+  all_units:
+    units: 12
+    regions:
+      gene_body:
+        genes_tested: 32142
+        tests:
+          isolation_sourceExposed:
+            fdr_lt_0.05: 24
+            lambda: 0.663
+            up: 10
+            down: 14
+            and_abs_diff_ge_10: 4
+      promoter:
+        genes_tested: 31437
+        tests:
+          isolation_sourceExposed:
+            fdr_lt_0.05: 30
+            lambda: 0.838
+            up: 11
+            down: 19
+            and_abs_diff_ge_10: 4
+- job_id: exposure.Juvenile.F2
+  model: exposure
+  formula: ~ isolate + isolation_source
+  stratum: dev_stage=Juvenile,generation=F2
+  units: 12
+  all_units:
+    units: 12
+    regions:
+      gene_body:
+        genes_tested: 32173
+        tests:
+          isolation_sourceExposed:
+            fdr_lt_0.05: 137
+            lambda: 0.792
+            up: 78
+            down: 59
+            and_abs_diff_ge_10: 18
+      promoter:
+        genes_tested: 31466
+        tests:
+          isolation_sourceExposed:
+            fdr_lt_0.05: 55
+            lambda: 0.896
+            up: 27
+            down: 28
+            and_abs_diff_ge_10: 7

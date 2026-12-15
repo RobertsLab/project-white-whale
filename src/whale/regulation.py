@@ -76,6 +76,7 @@ from whale.checksums import sha256_file
 from whale.dashboard import GENE_MIN_CPGS, _git, summaries_on_main
 from whale.reference import gene_info_path, read_gene_info, read_tx2gene, tx2gene_path
 from whale.registry import load_studies
+from whale.results import _factor_column
 from whale.rnaseq_differential import units as rna_units
 
 CLASSES = ("gene_body", "promoter")
@@ -456,19 +457,38 @@ def cochange(meth_diff: np.ndarray, meth_fdr: np.ndarray, meth_stat: np.ndarray,
             "rank_p": None if rho is None else float(f"{fisher_p(rho, int(ok.sum())):.3g}")}
 
 
-def _dss_tables(d: Path, coef: str) -> tuple[str | None, str]:
-    """(the DSS job whose table tests coef, "" or why there is none). Additive, unstratified jobs
-    are preferred, so the coefficient is a main effect."""
+def _stratum(text: str | None) -> dict[str, str]:
+    """A DSS job's stratum ("dev_stage=Larvae,generation=F1") as {factor id: level}."""
+    return dict(x.split("=", 1) for x in (text or "").split(",") if "=" in x)
+
+
+def _dss_tables(d: Path, coef: str, where: dict | None = None,
+                factor_col: dict[str, str] | None = None) -> tuple[str | None, str, str]:
+    """(the DSS job whose table tests coef, its stratum, "" or why there is none). A stratified job
+    is used when its stratum holds the contrast's methylation groups: every factor level of the
+    stratum equals the value `where` (the reference group's methylation selector) gives that
+    factor's sample-sheet column; the most specific such job wins. Otherwise additive, unstratified
+    jobs are preferred, so the coefficient is a main effect."""
     s = d / "differential" / "summary.yaml"
     if not s.exists():
-        return None, "no differential methylation (run `whale differential`)"
+        return None, "", "no differential methylation (run `whale differential`)"
     jobs = (yaml.safe_load(s.read_text()) or {}).get("jobs") or []
-    fits = [j for j in jobs if not j.get("stratum")
-            and coef in (((j.get("all_units") or {}).get("regions") or {}).get("gene_body") or {}).get("tests", {})]
+    tests = [j for j in jobs
+             if coef in (((j.get("all_units") or {}).get("regions") or {}).get("gene_body") or {}).get("tests", {})]
+    where, factor_col = where or {}, factor_col or {}
+
+    def holds(j: dict) -> bool:
+        st = _stratum(j.get("stratum"))
+        return bool(st) and all(str(where.get(factor_col.get(f, f), "")) == lv for f, lv in st.items())
+
+    strat = sorted((j for j in tests if holds(j)), key=lambda j: -len(_stratum(j.get("stratum"))))
+    if strat:
+        return strat[0]["job_id"], strat[0]["stratum"], ""
+    fits = [j for j in tests if not j.get("stratum")]
     if not fits:
-        return None, f"no differential-methylation job tests {coef}"
+        return None, "", f"no differential-methylation job tests {coef}"
     job = next((j for j in fits if j.get("model") == "main"), fits[0])["job_id"]
-    return job, ""
+    return job, "", ""
 
 
 def _gene_columns(path: Path, genes: list[str], cols: list[str]) -> dict[str, np.ndarray]:
@@ -584,16 +604,20 @@ def _cells(sheet: list[dict], libs: list[str], within: list[str]) -> list[list[s
 
 
 def changes(d: Path, genes: list[str], baselines: dict[str, dict[str, np.ndarray]], match: list[dict],
-            gene_cols: dict[str, np.ndarray]) -> dict:
+            gene_cols: dict[str, np.ndarray], factor_col: dict[str, str] | None = None) -> dict:
     """Co-change (§7.2 item 4) and plasticity (item 5) for every contrast of the study's RNA-seq
     differential (`whale rnaseq-differential`), against the DSS test of the same coefficient.
-    `baselines` holds each comparison set's reference group (set "" when match has no sets).
-    Adds the per-gene values to gene_cols."""
+    `baselines` holds each comparison set's reference group (set "" when match has no sets);
+    factor_col maps factor ids to methylation sample-sheet columns, to find the DSS stratum that
+    holds a set. Adds the per-gene values to gene_cols."""
     s = d / "rnaseq" / "differential" / "summary.yaml"
     if not s.exists():
         return {"reason": "no differential expression (run `whale rnaseq-differential`)", "contrasts": []}
     if not baselines:
         return {"reason": "the reference group has no passing libraries", "contrasts": []}
+    refs: dict[str, dict] = {}
+    for m in match:
+        refs.setdefault(str(m.get("set") or ""), m.get("methylation") or {})
     out = []
     for c in (yaml.safe_load(s.read_text()) or {}).get("contrasts") or []:
         cid = c["contrast_id"]
@@ -615,11 +639,14 @@ def changes(d: Path, genes: list[str], baselines: dict[str, dict[str, np.ndarray
                  "cochange": None, "cochange_reason": ""}
         gene_cols[f"{cid}.log2fc"], gene_cols[f"{cid}.expr_fdr"] = rna["log2fc"], rna["fdr"]
         coef = c.get("methylation_coef")
-        job, why = _dss_tables(d, coef) if coef else (None, "no methylation coefficient matches this contrast")
+        job, stratum, why = (_dss_tables(d, coef, refs.get(str(c.get("set") or "")), factor_col) if coef
+                             else (None, "", "no methylation coefficient matches this contrast"))
         if job is None:
             entry["cochange_reason"] = why
         else:
             entry["methylation_job"] = job
+            if stratum:
+                entry["methylation_stratum"] = stratum
             entry["cochange"] = {}
             for region in CLASSES:
                 path = d / "differential" / f"{job}.{region}.tsv.gz"
@@ -819,7 +846,10 @@ def analyse(repo: Path, cand: dict, info: dict[str, dict], *, transcripts: Path 
         if noise_all is not None:
             gene_cols["all.noise"] = noise_all
 
-    change = changes(d, genes, baselines, reg["paired_rnaseq"]["match"], gene_cols)
+    columns = list(wgbs_sheet[0]) if wgbs_sheet else []
+    factor_col = {f["factor_id"]: col for f in reg.get("factors") or []
+                  if (col := _factor_column(f, columns, wgbs_sheet))}
+    change = changes(d, genes, baselines, reg["paired_rnaseq"]["match"], gene_cols, factor_col)
 
     unmatched = sorted(set(rlibs) & rna_ok - used_rna)
     result = {
