@@ -59,7 +59,13 @@ generations, larvae and juveniles), gives each group a `set`. Each group is then
 compared with the first group of its own set, and each set gets its own DESeq2
 model, so larvae and juveniles do not share one dispersion trend. Contrast names
 are prefixed with the set (`juveniles_F1.isolation_sourceExposed`), and
-plasticity uses the set's reference group as the baseline.
+plasticity uses the set's reference group as the baseline. For co-change, give
+the study a DSS model fitted `within` the same factors (see
+[differential.md](differential.md)). A set's contrast is then joined to the job
+whose stratum holds the set's methylation groups (for example
+`exposure.Juvenile.F1` for `dev_stage=Juvenile,generation=F1`), the most
+specific one if several do. Without such a job, the study-wide main effect is
+used.
 
 ```yaml
   match:

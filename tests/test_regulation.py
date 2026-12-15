@@ -25,6 +25,7 @@ from whale.reference import (
 )
 from whale.regulation import (
     _cells,
+    _dss_tables,
     adjusted_noise,
     bins,
     build,
@@ -591,3 +592,26 @@ def test_regulation_skips_a_contrast_whose_reference_has_no_libraries(repo):
     larvae, juveniles = data["studies"][0]["change"]["contrasts"]
     assert "plasticity" in larvae
     assert juveniles["skipped"].startswith("the reference group of its set")
+
+
+def test_cochange_uses_the_dss_stratum_that_holds_the_set(tmp_path):
+    def job(job_id, model, stratum, coef="exposureEx"):
+        return {"job_id": job_id, "model": model, "stratum": stratum,
+                "all_units": {"regions": {"gene_body": {"tests": {coef: {}}}}}}
+    d = tmp_path / "S"
+    (d / "differential").mkdir(parents=True)
+    (d / "differential" / "summary.yaml").write_text(yaml.safe_dump({"jobs": [
+        job("main", "main", None),
+        job("exposure.L", "exposure", "stage=L"),
+        job("exposure.L.F1", "exposure", "stage=L,gen=F1"),
+        job("exposure.J", "exposure", "stage=J"),
+        job("other", "other", "stage=L", coef="genF2"),
+    ]}))
+    cols = {"stage": "dev_stage", "gen": "generation"}
+    larvae_f1 = {"dev_stage": "L", "generation": "F1", "src": "UV"}
+    assert _dss_tables(d, "exposureEx", larvae_f1, cols) == ("exposure.L.F1", "stage=L,gen=F1", "")   # most specific
+    assert _dss_tables(d, "exposureEx", {"dev_stage": "J", "generation": "F2"}, cols)[:2] == ("exposure.J", "stage=J")
+    assert _dss_tables(d, "exposureEx", {"src": "UV"}, cols)[:2] == ("main", "")   # no stratum holds it
+    assert _dss_tables(d, "exposureEx")[:2] == ("main", "")
+    assert _dss_tables(d, "genF2", larvae_f1, cols)[0] == "other"
+    assert _dss_tables(d, "missing")[2] == "no differential-methylation job tests missing"

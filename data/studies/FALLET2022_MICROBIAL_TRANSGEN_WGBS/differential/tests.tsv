@@ -1,0 +1,15 @@
+job_id	analysis	units	outliers	region	genes_tested	coef	n_sig	up	down	large	lambda	note
+main	all_units	46		gene_body	31917	dev_stageJuvenile	7449	1911	5538	743	2.968	
+main	all_units	46		gene_body	31917	generationF2	3330	248	3082	3	2.009	
+main	all_units	46		gene_body	31917	isolation_sourceExposed	4	2	2	0	0.86	
+main	all_units	46		promoter	30959	dev_stageJuvenile	2483	518	1965	333	1.883	
+main	all_units	46		promoter	30959	generationF2	79	15	64	1	1.3	
+main	all_units	46		promoter	30959	isolation_sourceExposed	0	0	0	0	0.968	
+exposure.Larvae.F1	all_units	11		gene_body	32136	isolation_sourceExposed	1	1	0	0	0.544	
+exposure.Larvae.F1	all_units	11		promoter	31447	isolation_sourceExposed	14	11	3	2	0.822	
+exposure.Larvae.F2	all_units	11		gene_body	32160	isolation_sourceExposed	89	6	83	7	1.879	
+exposure.Larvae.F2	all_units	11		promoter	31594	isolation_sourceExposed	59	6	53	8	1.38	
+exposure.Juvenile.F1	all_units	12		gene_body	32142	isolation_sourceExposed	24	10	14	4	0.663	
+exposure.Juvenile.F1	all_units	12		promoter	31437	isolation_sourceExposed	30	11	19	4	0.838	
+exposure.Juvenile.F2	all_units	12		gene_body	32173	isolation_sourceExposed	137	78	59	18	0.792	
+exposure.Juvenile.F2	all_units	12		promoter	31466	isolation_sourceExposed	55	27	28	7	0.896	
