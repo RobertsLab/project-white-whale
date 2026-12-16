@@ -8,11 +8,24 @@ methylation differs with ploidy, with pH, or with their combination.
 (4 of them robust to dropping two outlying libraries) and none by pH. The
 sample structure is dominated by individual variation, not by either factor.
 
-> **Caveat (2026-11-25).** These results come from run `curious_mestorf`, which
-> aligned these non-directional (Zymo Pico Methyl-Seq) libraries in directional
-> mode and so used about half the read pairs (30% mapping). The study config now
-> sets `--non_directional`; re-run and re-derive before treating these numbers as
-> final (PLAN.md, next steps).
+> **Superseded (2026-12-16).** Every number and figure on this page comes from
+> run `curious_mestorf`, which aligned these non-directional (Zymo Pico
+> Methyl-Seq) libraries in directional mode and so used about half the read pairs
+> (30% mapping). The study was re-run with `--non_directional` (run
+> `voluminous_raman`, 59% mapping, PR #93). The current results are in
+> [`data/studies/ROBERTS2022_PH_PLOIDY_WGBS/differential/`](../../data/studies/ROBERTS2022_PH_PLOIDY_WGBS/differential/summary.yaml).
+>
+> The short answer stands. Genes at FDR < 0.05, additive model:
+>
+> | Test | Region | This page | Re-run | In both |
+> |---|---|---|---|---|
+> | ploidy | gene body | 7 | 3 | 1 |
+> | ploidy | promoter | 1 | 2 | 0 |
+> | pH | gene body | 0 | 3 | 0 |
+> | pH | promoter | 3 | 6 | 1 |
+>
+> The significant genes mostly differ between two runs of the same libraries, so
+> do not rely on the individual genes named below.
 
 ## Data and methods
 
@@ -34,11 +47,12 @@ sample structure is dominated by individual variation, not by either factor.
 - **Sensitivity**: the tests repeated without libraries more than 3 SD from
   the mean on PC1 or PC2 (SRR13207055, SRR13207071).
 - **Generalized**: the same tests now run for every study with `whale
-  differential` ([docs/differential.md](../../docs/differential.md)); its output for this
-  study, `data/studies/ROBERTS2022_PH_PLOIDY_WGBS/differential/`, reproduces these
-  p values exactly.
+  differential` ([docs/differential.md](../../docs/differential.md)). Its first output for this
+  study, from the same run, reproduced these p values exactly; the committed
+  output is now from the re-run.
 - **Reproduce**: `analysis/ROBERTS2022_PH_PLOIDY_WGBS/run.sh` (the pinned DSS
-  container; ~1 min).
+  container; ~1 min). It reads the committed gene tables, so check out those of
+  commit `490d48d` first to get the numbers on this page.
 
 ## Sample structure
 
