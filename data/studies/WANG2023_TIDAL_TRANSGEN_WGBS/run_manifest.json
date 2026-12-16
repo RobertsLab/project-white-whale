@@ -7,9 +7,11 @@
     "bismark_align_args": "--score_min L,0,-0.6",
     "chemistry_align_args": "",
     "extractor_args": "",
-    "trim_args": "",
+    "ignore_r2": 2,
+    "trim_args": "--clip_r2 18 --three_prime_clip_r1 18",
+    "swap_mates": [],
     "qc_min_mapping": 20.0,
-    "qc_min_conversion": 96.0,
+    "qc_min_conversion": 98.0,
     "qc_min_cpgs_5x": 1000000,
     "snp_mask": {
       "mask_id": "GCF_963853765.1.snpmask.v1",
@@ -17,11 +19,11 @@
       "cpgs_masked": 628253
     },
     "deduplicate": true,
-    "profile": "raven",
-    "nextflow_version": "26.04.6",
-    "run_name": "elated_pesquet",
-    "commit": "45eacf524cd19daea9c45eb8c0d3aa507d68828f",
-    "session": "a6b43a28-acc5-4421-abdb-c444d5e9946d"
+    "profile": "klone",
+    "nextflow_version": "26.04.7",
+    "run_name": "hopeful_escher",
+    "commit": "9082fd2ca8e0f3fceca973716e2e254e47305fe7",
+    "session": "795c0b44-f8e2-4872-a6f6-dec606341e6c"
   },
   "tool_versions": {
     "FASTQC": {
