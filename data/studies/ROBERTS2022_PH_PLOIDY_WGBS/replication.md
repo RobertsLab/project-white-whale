@@ -9,12 +9,12 @@ Written by `whale replicate` (src/whale/replication.py) from `claims.yaml` and t
 
 ## Re-derived from
 
-- Pipeline run `curious_mestorf` on GCF_963853765.1, SNP mask `GCF_963853765.1.snpmask.v1`, 24 QC-passing samples
-- Shared differential model: run 2026-11-20
+- Pipeline run `voluminous_raman` on GCF_963853765.1, SNP mask `GCF_963853765.1.snpmask.v1`, 24 QC-passing samples
+- Shared differential model: run 2026-12-16
 
 ## Caveats
 
-- These results come from run curious_mestorf, which aligned these non-directional (Zymo Pico Methyl-Seq) libraries in directional mode and so used about half of the read pairs (30% mapping). Calls are unbiased but at half depth; re-run with --non_directional (PR #61) and re-derive before treating the differential verdicts as final.
+- Verdicts come from run voluminous_raman (2026-12-15), aligned with --non_directional as these Zymo Pico Methyl-Seq libraries need (median mapping 58.9%). It replaces run curious_mestorf, which aligned them in directional mode and used about half of the read pairs (29.9%).
 - The paper is a dissertation chapter; the authors' own DML tables (RobertsLab/project-oyster-oa) label the pH and ploidy sets the other way round from the chapter's text. The claims follow the chapter.
 
 ## Summary
@@ -27,16 +27,16 @@ Written by `whale replicate` (src/whale/replication.py) from `claims.yaml` and t
 
 | id | where | claim (paraphrased) | verdict | re-derived | rule |
 |---|---|---|---|---|---|
-| C1 | P1 Results 4.4.1 | Across all 24 samples, 11.6% of cytosines in CpG context were called methylated (Bismark, pooled over samples). | **replicated** | 10.94% (mean over 24 samples, all samples; CpG calls pooled per library); paper 11.6% | \|difference\| <= 2.0 points: replicated; <= 5.0: partly |
-| C2 | P1 Abstract; Results 4.4.3; Discussion 4.5.1 | There was no global methylation difference between diploid and triploid oysters; both were predominantly lowly methylated (no difference value or test statistic reported). | **replicated** | ploidy diploid 10.81% vs triploid 11.07% (difference +0.26 points, permutation p = 0.142) | the paper reports no difference: p >= 0.05 replicated; inconclusive when the group sizes cannot reach p < 0.05 |
-| C3 | P1 Abstract | There were no global methylation differences between samples, including between low (7.7) and high (8.2) pH treatments (no values reported). | **replicated** | ph 7.7 10.90% vs 8.2 10.98% (difference +0.09 points, permutation p = 0.649) | the paper reports no difference: p >= 0.05 replicated; inconclusive when the group sizes cannot reach p < 0.05 |
-| C4 | P1 Results 4.4.3; Fig. 4.1E | A global PCA of CpG percent methylation (PC1 11.0%, PC2 6.63% of variance) did not separate samples by ploidy. | **replicated** | ploidy explains 4% (adjusted R^2) of PC1 (12.41% of variance); PCA of job main | the paper reports no separation: adjusted R^2 < 0.2 replicated; < 0.5 partly |
-| C5 | P1 Results 4.4.3; Fig. 4.1E | The same global PCA did not separate samples by pH treatment. | **replicated** | ph explains 0% (adjusted R^2) of PC1 (12.41% of variance); PCA of job main | the paper reports no separation: adjusted R^2 < 0.2 replicated; < 0.5 partly |
+| C1 | P1 Results 4.4.1 | Across all 24 samples, 11.6% of cytosines in CpG context were called methylated (Bismark, pooled over samples). | **replicated** | 10.63% (mean over 24 samples, all samples; CpG calls pooled per library); paper 11.6% | \|difference\| <= 2.0 points: replicated; <= 5.0: partly |
+| C2 | P1 Abstract; Results 4.4.3; Discussion 4.5.1 | There was no global methylation difference between diploid and triploid oysters; both were predominantly lowly methylated (no difference value or test statistic reported). | **replicated** | ploidy diploid 10.49% vs triploid 10.76% (difference +0.28 points, permutation p = 0.107) | the paper reports no difference: p >= 0.05 replicated; inconclusive when the group sizes cannot reach p < 0.05 |
+| C3 | P1 Abstract | There were no global methylation differences between samples, including between low (7.7) and high (8.2) pH treatments (no values reported). | **replicated** | ph 7.7 10.58% vs 8.2 10.67% (difference +0.09 points, permutation p = 0.62) | the paper reports no difference: p >= 0.05 replicated; inconclusive when the group sizes cannot reach p < 0.05 |
+| C4 | P1 Results 4.4.3; Fig. 4.1E | A global PCA of CpG percent methylation (PC1 11.0%, PC2 6.63% of variance) did not separate samples by ploidy. | **replicated** | ploidy explains 4% (adjusted R^2) of PC1 (13.59% of variance); PCA of job main | the paper reports no separation: adjusted R^2 < 0.2 replicated; < 0.5 partly |
+| C5 | P1 Results 4.4.3; Fig. 4.1E | The same global PCA did not separate samples by pH treatment. | **replicated** | ph explains 0% (adjusted R^2) of PC1 (13.59% of variance); PCA of job main | the paper reports no separation: adjusted R^2 < 0.2 replicated; < 0.5 partly |
 | C6 | P1 Results 4.4.3; Fig. 4.1C-D | Of 10,497,320 CpGs with >=5x coverage in every sample, 9.4% were highly methylated (mean >=50%). | **not_testable** | our tables are per gene, not per CpG |  |
-| C7 | P1 Results 4.4.3; Fig. 4.2 | Methylation is concentrated in genes: 94.3% of highly methylated CpGs lay in genes (53.2% intronic, 35.7% CDS), a distribution significantly different from all 5x CpGs (chi-squared). | **replicated** | gene_body 14.73% vs genome 10.94% (CpG calls pooled over all genes, mean over samples) | direction only |
-| C8 | P1 Results 4.4.3; Fig. 4.2 | Upstream 1 kb flanking regions held only 0.5% of highly methylated CpGs versus 94.3% in genes, implying low promoter-proximal methylation relative to gene bodies. | **replicated** | gene_body 14.73% vs promoter 3.66% (CpG calls pooled over all genes, mean over samples) | direction only |
-| C9 | P1 Abstract; Results 4.4.4; Fig. 4.3A | DSS multifactor model identified 154 ploidy-DML (ploidyT coefficient) out of 12,794,074 CpGs with >=1x coverage. | **partly** | job main, ploidytriploid: gene_body: 7 genes at FDR < 0.05 (lambda 1.03); promoter: 1 genes at FDR < 0.05 (lambda 0.862); paper 154 DMCs | units differ (the paper counts DMCs, we count genes), so only presence is compared: both some partly, both none replicated, otherwise not replicated; approximate: our job pools over ph (paper: 8.2 only), so at most partly |
-| C10 | P1 Abstract; Results 4.4.4; Fig. 4.3B | DSS multifactor model identified 178 pH-DML (pHL coefficient). | **partly** | job main, ph7.7: gene_body: 0 genes at FDR < 0.05 (lambda 1.006); promoter: 3 genes at FDR < 0.05 (lambda 0.883); paper 178 DMCs | units differ (the paper counts DMCs, we count genes), so only presence is compared: both some partly, both none replicated, otherwise not replicated; approximate: our job pools over ploidy (paper: diploid only), so at most partly |
+| C7 | P1 Results 4.4.3; Fig. 4.2 | Methylation is concentrated in genes: 94.3% of highly methylated CpGs lay in genes (53.2% intronic, 35.7% CDS), a distribution significantly different from all 5x CpGs (chi-squared). | **replicated** | gene_body 14.38% vs genome 10.63% (CpG calls pooled over all genes, mean over samples) | direction only |
+| C8 | P1 Results 4.4.3; Fig. 4.2 | Upstream 1 kb flanking regions held only 0.5% of highly methylated CpGs versus 94.3% in genes, implying low promoter-proximal methylation relative to gene bodies. | **replicated** | gene_body 14.38% vs promoter 3.42% (CpG calls pooled over all genes, mean over samples) | direction only |
+| C9 | P1 Abstract; Results 4.4.4; Fig. 4.3A | DSS multifactor model identified 154 ploidy-DML (ploidyT coefficient) out of 12,794,074 CpGs with >=1x coverage. | **partly** | job main, ploidytriploid: gene_body: 3 genes at FDR < 0.05 (lambda 0.988); promoter: 2 genes at FDR < 0.05 (lambda 0.9); paper 154 DMCs | units differ (the paper counts DMCs, we count genes), so only presence is compared: both some partly, both none replicated, otherwise not replicated; approximate: our job pools over ph (paper: 8.2 only), so at most partly |
+| C10 | P1 Abstract; Results 4.4.4; Fig. 4.3B | DSS multifactor model identified 178 pH-DML (pHL coefficient). | **partly** | job main, ph7.7: gene_body: 3 genes at FDR < 0.05 (lambda 0.927); promoter: 6 genes at FDR < 0.05 (lambda 0.918); paper 178 DMCs | units differ (the paper counts DMCs, we count genes), so only presence is compared: both some partly, both none replicated, otherwise not replicated; approximate: our job pools over ploidy (paper: diploid only), so at most partly |
 | C11 | P1 Results 4.4.4; Fig. 4.3C | The ploidy x pH interaction term gave 53 interaction-DML. | **not_testable** | Interaction contrast is not a registered contrast (registry has ploidy and ph main factors only); also CpG-level. |  |
 | C12 | P1 Results 4.4.4; Fig. 4.4 | Ploidy-DML were mostly genic: 145 of 154 (94.2%) fell in 109 genes, chiefly introns (74.0%), then CDS (16.9%) and UTR (5.2%). | **not_testable** | Counts genes containing a significant CpG, not genes tested as units; intron/CDS split also needs other regions. |  |
 | C13 | P1 Results 4.4.4; Fig. 4.4 | pH-DML were mostly genic: 123 of 178 (69.1%) fell in 94 genes, chiefly introns (58.4%), with 48.3% in transposable elements and 15.2% intergenic. | **not_testable** | Per-CpG locations in introns/TEs/intergenic are not available; genes-with-DML is not a per-gene test. |  |
@@ -58,29 +58,29 @@ Written by `whale replicate` (src/whale/replication.py) from `claims.yaml` and t
 
 | gene (as published) | status | re-derived |
 |---|---|---|
-| receptor-type tyrosine-protein phosphatase epsilon | not_replicated | LOC105335144 (receptor-type tyrosine-protein phosphatase epsilon-like), gene_body: diff -0.65 points, p 0.015, FDR 0.732; best of 41 tests (41 matching genes), so p and FDR are multiplied by 41 for the verdict |
+| receptor-type tyrosine-protein phosphatase epsilon | not_replicated | LOC105334126 (receptor-type tyrosine-protein phosphatase epsilon), gene_body: diff +1.22 points, p 0.00152, FDR 0.488; best of 41 tests (41 matching genes), so p and FDR are multiplied by 41 for the verdict |
 
 **C18**
 
 | gene (as published) | status | re-derived |
 |---|---|---|
-| tripartite motif-containing protein 5 | not_replicated | LOC117682664 (tripartite motif-containing protein 5-like), gene_body: diff -2.73 points, p 0.144, FDR 0.97; best of 8 tests (8 matching genes), so p and FDR are multiplied by 8 for the verdict |
-| uncharacterized LOC105330472 | not_replicated | LOC105330472 (uncharacterized LOC105330472), gene_body: diff -0.58 points, p 0.314, FDR 0.996 |
+| tripartite motif-containing protein 5 | not_replicated | LOC117682664 (tripartite motif-containing protein 5-like), gene_body: diff -2.41 points, p 0.12, FDR 1; best of 8 tests (8 matching genes), so p and FDR are multiplied by 8 for the verdict |
+| uncharacterized LOC105330472 | not_replicated | LOC105330472 (uncharacterized LOC105330472), gene_body: diff -0.55 points, p 0.325, FDR 1 |
 | uncharacterized LOC117683735 | not_found | no gene with this symbol or description in the annotation |
-| mitogen-activated protein kinase kinase kinase 15 | not_replicated | LOC105338968 (mitogen-activated protein kinase kinase kinase 15), gene_body: diff -0.10 points, p 0.958, FDR 0.997 |
-| mitogen-activated protein kinase kinase kinase 4 | not_replicated | LOC105334041 (mitogen-activated protein kinase kinase kinase 4-like), gene_body: diff -5.41 points, p 0.348, FDR 0.997; best of 10 tests (10 matching genes), so p and FDR are multiplied by 10 for the verdict |
-| serine protease HTRA2, mitochondrial | not_replicated | LOC105347711 (serine protease HTRA2, mitochondrial), gene_body: diff -2.38 points, p 0.12, FDR 0.954 |
-| apoptosis-inducing factor 1, mitochondrial | not_replicated | LOC105348828 (apoptosis-inducing factor 1, mitochondrial), gene_body: diff +2.40 points, p 0.429, FDR 0.997 |
-| capping protein inhibiting regulator of actin dynamics | not_replicated | LOC117684293 (capping protein inhibiting regulator of actin dynamics), gene_body: diff -2.44 points, p 0.273, FDR 0.992 |
-| FERM domain-containing protein 5 | not_replicated | LOC105322131 (FERM domain-containing protein 5), gene_body: diff -0.15 points, p 0.897, FDR 0.997 |
-| spectrin beta chain | not_replicated | LOC105340614 (spectrin beta chain), gene_body: diff -0.57 points, p 0.581, FDR 0.997; best of 2 tests (2 matching genes), so p and FDR are multiplied by 2 for the verdict |
-| E3 ubiquitin-protein ligase RNF213-like | not_replicated | LOC136271845 (E3 ubiquitin-protein ligase rnf213-alpha-like), gene_body: diff -7.24 points, p 0.021, FDR 0.799; best of 7 tests (7 matching genes), so p and FDR are multiplied by 7 for the verdict |
-| E3 ubiquitin-protein ligase TRIM71-like | not_replicated | LOC105332187 (E3 ubiquitin-protein ligase TRIM71), gene_body: diff -7.74 points, p 0.00371, FDR 0.524; best of 260 tests (260 matching genes), so p and FDR are multiplied by 260 for the verdict |
-| prostaglandin reductase-3 | not_replicated | LOC105328838 (prostaglandin reductase-3), gene_body: diff -0.39 points, p 0.885, FDR 0.997 |
-| probable nuclear hormone receptor HR3 | not_replicated | LOC105335191 (probable nuclear hormone receptor HR3), gene_body: diff -1.55 points, p 0.253, FDR 0.992 |
-| histone deacetylase 6 | not_replicated | LOC105348104 (histone deacetylase 6), gene_body: diff +2.90 points, p 0.585, FDR 0.997; best of 2 tests (2 matching genes), so p and FDR are multiplied by 2 for the verdict |
-| S phase cyclin A-associated protein in the endoplasmic reticulum | not_replicated | LOC105348300 (S phase cyclin A-associated protein in the endoplasmic reticulum), gene_body: diff -0.10 points, p 0.954, FDR 0.997 |
-| uncharacterized LOC117687382 | not_replicated | LOC117687382 (uncharacterized LOC117687382), gene_body: diff +0.58 points, p 0.477, FDR 0.997 |
+| mitogen-activated protein kinase kinase kinase 15 | not_replicated | LOC105338968 (mitogen-activated protein kinase kinase kinase 15), gene_body: diff -0.39 points, p 0.682, FDR 1 |
+| mitogen-activated protein kinase kinase kinase 4 | not_replicated | LOC117692324 (mitogen-activated protein kinase kinase kinase 4-like), gene_body: diff -6.85 points, p 0.257, FDR 1; best of 10 tests (10 matching genes), so p and FDR are multiplied by 10 for the verdict |
+| serine protease HTRA2, mitochondrial | not_replicated | LOC105347711 (serine protease HTRA2, mitochondrial), gene_body: diff -0.22 points, p 0.81, FDR 1 |
+| apoptosis-inducing factor 1, mitochondrial | not_replicated | LOC105348828 (apoptosis-inducing factor 1, mitochondrial), gene_body: diff +2.04 points, p 0.37, FDR 1 |
+| capping protein inhibiting regulator of actin dynamics | not_replicated | LOC117684293 (capping protein inhibiting regulator of actin dynamics), gene_body: diff -2.29 points, p 0.318, FDR 1 |
+| FERM domain-containing protein 5 | not_replicated | LOC105322131 (FERM domain-containing protein 5), gene_body: diff -1.22 points, p 0.309, FDR 1 |
+| spectrin beta chain | not_replicated | LOC105323682 (spectrin beta chain), gene_body: diff -1.39 points, p 0.31, FDR 1; best of 2 tests (2 matching genes), so p and FDR are multiplied by 2 for the verdict |
+| E3 ubiquitin-protein ligase RNF213-like | not_replicated | LOC136271845 (E3 ubiquitin-protein ligase rnf213-alpha-like), gene_body: diff -6.09 points, p 0.0133, FDR 0.837; best of 7 tests (7 matching genes), so p and FDR are multiplied by 7 for the verdict |
+| E3 ubiquitin-protein ligase TRIM71-like | not_replicated | LOC136269765 (E3 ubiquitin-protein ligase TRIM71-like), gene_body: diff -2.77 points, p 0.00343, FDR 0.615; best of 260 tests (260 matching genes), so p and FDR are multiplied by 260 for the verdict |
+| prostaglandin reductase-3 | not_replicated | LOC105328838 (prostaglandin reductase-3), gene_body: diff -2.47 points, p 0.407, FDR 1 |
+| probable nuclear hormone receptor HR3 | not_replicated | LOC105335191 (probable nuclear hormone receptor HR3), gene_body: diff -1.43 points, p 0.253, FDR 1 |
+| histone deacetylase 6 | not_replicated | LOC105346468 (histone deacetylase 6), gene_body: diff +0.71 points, p 0.652, FDR 1; best of 2 tests (2 matching genes), so p and FDR are multiplied by 2 for the verdict |
+| S phase cyclin A-associated protein in the endoplasmic reticulum | not_replicated | LOC105348300 (S phase cyclin A-associated protein in the endoplasmic reticulum), gene_body: diff -0.04 points, p 0.99, FDR 1 |
+| uncharacterized LOC117687382 | not_replicated | LOC117687382 (uncharacterized LOC117687382), gene_body: diff +0.59 points, p 0.455, FDR 1 |
 
 
 ## Reading this

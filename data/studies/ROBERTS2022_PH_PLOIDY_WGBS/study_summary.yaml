@@ -1,9 +1,9 @@
 # Written by `whale record-run` from this study's qc_summary.tsv; read by the dashboard.
 study_id: ROBERTS2022_PH_PLOIDY_WGBS
 part: null
-generated_on: '2026-10-24'
-nextflow_run: curious_mestorf
-commit: c08293ef932300062b3c8f658ac1aa6877611e49
+generated_on: '2026-12-15'
+nextflow_run: voluminous_raman
+commit: 81c6f6bcd7a8c7350ef9c983d3f867b7d59e5665
 genome_assembly: GCF_963853765.1
 chemistry: wgbs
 snp_mask:
@@ -16,46 +16,46 @@ failed: []
 qc:
   mapping_pct:
     n: 24
-    median: 29.9
-    mean: 29.82
-    min: 28.5
-    max: 30.2
-    sd: 0.34
+    median: 58.9
+    mean: 57.78
+    min: 47.7
+    max: 59.7
+    sd: 2.91
   duplication_pct:
     n: 24
-    median: 11.21
-    mean: 11.13
-    min: 9.84
-    max: 12.02
-    sd: 0.62
+    median: 10.98
+    mean: 10.89
+    min: 8.83
+    max: 12.04
+    sd: 0.76
   conversion_pct:
     n: 24
-    median: 98.63
-    mean: 98.64
-    min: 98.55
-    max: 98.73
-    sd: 0.04
+    median: 99.5
+    mean: 99.49
+    min: 99.3
+    max: 99.53
+    sd: 0.05
   cpgs_5x:
     n: 24
-    median: 4220047.0
-    mean: 4191115.42
-    min: 2962959.0
-    max: 6231362.0
-    sd: 661379.29
+    median: 6631796.5
+    mean: 6611232.67
+    min: 5650250.0
+    max: 7996052.0
+    sd: 452290.26
   mean_depth:
     n: 24
-    median: 5.48
-    mean: 5.44
-    min: 4.28
-    max: 8.18
-    sd: 0.79
+    median: 9.79
+    mean: 9.75
+    min: 7.69
+    max: 15.39
+    sd: 1.53
 cpg_methylation_pct:
   n: 24
-  median: 10.87
-  mean: 10.94
-  min: 10.13
-  max: 12.26
-  sd: 0.43
+  median: 10.58
+  mean: 10.63
+  min: 9.83
+  max: 11.98
+  sd: 0.42
 by_factor:
 - factor_id: ploidy
   column: ploidy
@@ -63,90 +63,90 @@ by_factor:
   levels:
   - level: diploid
     n: 12
-    median: 10.82
-    mean: 10.81
-    min: 10.13
-    max: 11.39
-    sd: 0.39
+    median: 10.52
+    mean: 10.49
+    min: 9.83
+    max: 11.03
+    sd: 0.38
   - level: triploid
     n: 12
-    median: 10.92
-    mean: 11.07
-    min: 10.73
-    max: 12.26
-    sd: 0.45
+    median: 10.63
+    mean: 10.76
+    min: 10.45
+    max: 11.98
+    sd: 0.43
 - factor_id: ph
   column: water_ph
   reference_level: '8.2'
   levels:
   - level: '8.2'
     n: 12
-    median: 10.89
-    mean: 10.98
-    min: 10.19
-    max: 12.26
-    sd: 0.53
+    median: 10.61
+    mean: 10.67
+    min: 9.9
+    max: 11.98
+    sd: 0.52
   - level: '7.7'
     n: 12
-    median: 10.87
-    mean: 10.9
-    min: 10.13
-    max: 11.39
-    sd: 0.32
+    median: 10.56
+    mean: 10.58
+    min: 9.83
+    max: 11.03
+    sd: 0.31
 by_condition:
 - condition: diploid_7_7
   n: 6
-  median: 11.04
-  mean: 10.98
-  min: 10.13
-  max: 11.39
-  sd: 0.45
+  median: 10.74
+  mean: 10.63
+  min: 9.83
+  max: 11.03
+  sd: 0.44
 - condition: diploid_8_2
   n: 6
-  median: 10.73
-  mean: 10.63
-  min: 10.19
-  max: 10.85
-  sd: 0.25
+  median: 10.46
+  mean: 10.34
+  min: 9.9
+  max: 10.59
+  sd: 0.27
 - condition: triploid_7_7
   n: 6
-  median: 10.81
-  mean: 10.81
-  min: 10.73
-  max: 10.9
-  sd: 0.06
+  median: 10.52
+  mean: 10.53
+  min: 10.45
+  max: 10.62
+  sd: 0.07
 - condition: triploid_8_2
   n: 6
-  median: 11.1
-  mean: 11.33
-  min: 10.94
-  max: 12.26
-  sd: 0.52
+  median: 10.81
+  mean: 11.0
+  min: 10.64
+  max: 11.98
+  sd: 0.51
 genes:
   universe: 33331
   min_cpgs: 5
   gene_body:
-    covered_in_all: 29961
+    covered_in_all: 30755
     meth_pct:
-      n: 29961
-      median: 2.56
-      mean: 18.26
+      n: 30755
+      median: 2.27
+      mean: 17.65
       min: 0.0
-      max: 93.44
-      sd: 24.5
-    methylated_ge_50pct: 5260
+      max: 93.25
+      sd: 24.21
+    methylated_ge_50pct: 5148
   promoter:
-    covered_in_all: 26368
+    covered_in_all: 28118
     meth_pct:
-      n: 26368
-      median: 0.8
-      mean: 4.57
+      n: 28118
+      median: 0.55
+      mean: 4.44
       min: 0.0
-      max: 95.63
-      sd: 10.88
-    methylated_ge_50pct: 454
+      max: 95.16
+      sd: 11.02
+    methylated_ge_50pct: 501
 methylomes:
   files: 288
-  bytes: 1587978987
+  bytes: 1808483528
   on_data_host: true
   url: https://gannet.fish.washington.edu/v1_web/project-white-whale/methylomes/ROBERTS2022_PH_PLOIDY_WGBS/

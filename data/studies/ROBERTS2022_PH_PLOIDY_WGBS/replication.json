@@ -1,6 +1,6 @@
 {
  "study_id": "ROBERTS2022_PH_PLOIDY_WGBS",
- "generated_on": "2026-11-21",
+ "generated_on": "2026-12-16",
  "sources": [
   {
    "id": "P1",
@@ -18,14 +18,14 @@
   }
  ],
  "caveats": [
-  "These results come from run curious_mestorf, which aligned these non-directional (Zymo Pico Methyl-Seq) libraries in directional mode and so used about half of the read pairs (30% mapping). Calls are unbiased but at half depth; re-run with --non_directional (PR #61) and re-derive before treating the differential verdicts as final.",
+  "Verdicts come from run voluminous_raman (2026-12-15), aligned with --non_directional as these Zymo Pico Methyl-Seq libraries need (median mapping 58.9%). It replaces run curious_mestorf, which aligned them in directional mode and used about half of the read pairs (29.9%).",
   "The paper is a dissertation chapter; the authors' own DML tables (RobertsLab/project-oyster-oa) label the pH and ploidy sets the other way round from the chapter's text. The claims follow the chapter."
  ],
  "based_on": {
-  "nextflow_run": "curious_mestorf",
+  "nextflow_run": "voluminous_raman",
   "genome_assembly": "GCF_963853765.1",
   "snp_mask": "GCF_963853765.1.snpmask.v1",
-  "differential": "2026-11-20",
+  "differential": "2026-12-16",
   "samples": 24
  },
  "counts": {
@@ -44,10 +44,10 @@
    "statement": "Across all 24 samples, 11.6% of cytosines in CpG context were called methylated (Bismark, pooled over samples).",
    "kind": "global_level",
    "verdict": "replicated",
-   "re_derived": "10.94% (mean over 24 samples, all samples; CpG calls pooled per library); paper 11.6%",
+   "re_derived": "10.63% (mean over 24 samples, all samples; CpG calls pooled per library); paper 11.6%",
    "rule": "|difference| <= 2.0 points: replicated; <= 5.0: partly",
-   "value": 10.94,
-   "difference": -0.66
+   "value": 10.63,
+   "difference": -0.97
   },
   {
    "id": "C2",
@@ -56,9 +56,9 @@
    "statement": "There was no global methylation difference between diploid and triploid oysters; both were predominantly lowly methylated (no difference value or test statistic reported).",
    "kind": "group_difference",
    "verdict": "replicated",
-   "re_derived": "ploidy diploid 10.81% vs triploid 11.07% (difference +0.26 points, permutation p = 0.142)",
+   "re_derived": "ploidy diploid 10.49% vs triploid 10.76% (difference +0.28 points, permutation p = 0.107)",
    "rule": "the paper reports no difference: p >= 0.05 replicated; inconclusive when the group sizes cannot reach p < 0.05",
-   "p": 0.1423
+   "p": 0.1071
   },
   {
    "id": "C3",
@@ -67,9 +67,9 @@
    "statement": "There were no global methylation differences between samples, including between low (7.7) and high (8.2) pH treatments (no values reported).",
    "kind": "group_difference",
    "verdict": "replicated",
-   "re_derived": "ph 7.7 10.90% vs 8.2 10.98% (difference +0.09 points, permutation p = 0.649)",
+   "re_derived": "ph 7.7 10.58% vs 8.2 10.67% (difference +0.09 points, permutation p = 0.62)",
    "rule": "the paper reports no difference: p >= 0.05 replicated; inconclusive when the group sizes cannot reach p < 0.05",
-   "p": 0.6495
+   "p": 0.6197
   },
   {
    "id": "C4",
@@ -78,7 +78,7 @@
    "statement": "A global PCA of CpG percent methylation (PC1 11.0%, PC2 6.63% of variance) did not separate samples by ploidy.",
    "kind": "clustering",
    "verdict": "replicated",
-   "re_derived": "ploidy explains 4% (adjusted R^2) of PC1 (12.41% of variance); PCA of job main",
+   "re_derived": "ploidy explains 4% (adjusted R^2) of PC1 (13.59% of variance); PCA of job main",
    "rule": "the paper reports no separation: adjusted R^2 < 0.2 replicated; < 0.5 partly",
    "r2": 0.035
   },
@@ -89,9 +89,9 @@
    "statement": "The same global PCA did not separate samples by pH treatment.",
    "kind": "clustering",
    "verdict": "replicated",
-   "re_derived": "ph explains 0% (adjusted R^2) of PC1 (12.41% of variance); PCA of job main",
+   "re_derived": "ph explains 0% (adjusted R^2) of PC1 (13.59% of variance); PCA of job main",
    "rule": "the paper reports no separation: adjusted R^2 < 0.2 replicated; < 0.5 partly",
-   "r2": 0.0
+   "r2": 0.005
   },
   {
    "id": "C6",
@@ -111,10 +111,10 @@
    "statement": "Methylation is concentrated in genes: 94.3% of highly methylated CpGs lay in genes (53.2% intronic, 35.7% CDS), a distribution significantly different from all 5x CpGs (chi-squared).",
    "kind": "region_contrast",
    "verdict": "replicated",
-   "re_derived": "gene_body 14.73% vs genome 10.94% (CpG calls pooled over all genes, mean over samples)",
+   "re_derived": "gene_body 14.38% vs genome 10.63% (CpG calls pooled over all genes, mean over samples)",
    "rule": "direction only",
-   "higher": 14.73,
-   "lower": 10.94
+   "higher": 14.38,
+   "lower": 10.63
   },
   {
    "id": "C8",
@@ -123,10 +123,10 @@
    "statement": "Upstream 1 kb flanking regions held only 0.5% of highly methylated CpGs versus 94.3% in genes, implying low promoter-proximal methylation relative to gene bodies.",
    "kind": "region_contrast",
    "verdict": "replicated",
-   "re_derived": "gene_body 14.73% vs promoter 3.66% (CpG calls pooled over all genes, mean over samples)",
+   "re_derived": "gene_body 14.38% vs promoter 3.42% (CpG calls pooled over all genes, mean over samples)",
    "rule": "direction only",
-   "higher": 14.73,
-   "lower": 3.66
+   "higher": 14.38,
+   "lower": 3.42
   },
   {
    "id": "C9",
@@ -135,9 +135,9 @@
    "statement": "DSS multifactor model identified 154 ploidy-DML (ploidyT coefficient) out of 12,794,074 CpGs with >=1x coverage.",
    "kind": "dm_count",
    "verdict": "partly",
-   "re_derived": "job main, ploidytriploid: gene_body: 7 genes at FDR < 0.05 (lambda 1.03); promoter: 1 genes at FDR < 0.05 (lambda 0.862); paper 154 DMCs",
+   "re_derived": "job main, ploidytriploid: gene_body: 3 genes at FDR < 0.05 (lambda 0.988); promoter: 2 genes at FDR < 0.05 (lambda 0.9); paper 154 DMCs",
    "rule": "units differ (the paper counts DMCs, we count genes), so only presence is compared: both some partly, both none replicated, otherwise not replicated; approximate: our job pools over ph (paper: 8.2 only), so at most partly",
-   "value": 8,
+   "value": 5,
    "approximate": true
   },
   {
@@ -147,9 +147,9 @@
    "statement": "DSS multifactor model identified 178 pH-DML (pHL coefficient).",
    "kind": "dm_count",
    "verdict": "partly",
-   "re_derived": "job main, ph7.7: gene_body: 0 genes at FDR < 0.05 (lambda 1.006); promoter: 3 genes at FDR < 0.05 (lambda 0.883); paper 178 DMCs",
+   "re_derived": "job main, ph7.7: gene_body: 3 genes at FDR < 0.05 (lambda 0.927); promoter: 6 genes at FDR < 0.05 (lambda 0.918); paper 178 DMCs",
    "rule": "units differ (the paper counts DMCs, we count genes), so only presence is compared: both some partly, both none replicated, otherwise not replicated; approximate: our job pools over ploidy (paper: diploid only), so at most partly",
-   "value": 3,
+   "value": 9,
    "approximate": true
   },
   {
@@ -231,7 +231,7 @@
     {
      "name": "receptor-type tyrosine-protein phosphatase epsilon",
      "status": "not_replicated",
-     "detail": "LOC105335144 (receptor-type tyrosine-protein phosphatase epsilon-like), gene_body: diff -0.65 points, p 0.015, FDR 0.732; best of 41 tests (41 matching genes), so p and FDR are multiplied by 41 for the verdict"
+     "detail": "LOC105334126 (receptor-type tyrosine-protein phosphatase epsilon), gene_body: diff +1.22 points, p 0.00152, FDR 0.488; best of 41 tests (41 matching genes), so p and FDR are multiplied by 41 for the verdict"
     }
    ],
    "approximate": true
@@ -249,12 +249,12 @@
     {
      "name": "tripartite motif-containing protein 5",
      "status": "not_replicated",
-     "detail": "LOC117682664 (tripartite motif-containing protein 5-like), gene_body: diff -2.73 points, p 0.144, FDR 0.97; best of 8 tests (8 matching genes), so p and FDR are multiplied by 8 for the verdict"
+     "detail": "LOC117682664 (tripartite motif-containing protein 5-like), gene_body: diff -2.41 points, p 0.12, FDR 1; best of 8 tests (8 matching genes), so p and FDR are multiplied by 8 for the verdict"
     },
     {
      "name": "uncharacterized LOC105330472",
      "status": "not_replicated",
-     "detail": "LOC105330472 (uncharacterized LOC105330472), gene_body: diff -0.58 points, p 0.314, FDR 0.996"
+     "detail": "LOC105330472 (uncharacterized LOC105330472), gene_body: diff -0.55 points, p 0.325, FDR 1"
     },
     {
      "name": "uncharacterized LOC117683735",
@@ -264,72 +264,72 @@
     {
      "name": "mitogen-activated protein kinase kinase kinase 15",
      "status": "not_replicated",
-     "detail": "LOC105338968 (mitogen-activated protein kinase kinase kinase 15), gene_body: diff -0.10 points, p 0.958, FDR 0.997"
+     "detail": "LOC105338968 (mitogen-activated protein kinase kinase kinase 15), gene_body: diff -0.39 points, p 0.682, FDR 1"
     },
     {
      "name": "mitogen-activated protein kinase kinase kinase 4",
      "status": "not_replicated",
-     "detail": "LOC105334041 (mitogen-activated protein kinase kinase kinase 4-like), gene_body: diff -5.41 points, p 0.348, FDR 0.997; best of 10 tests (10 matching genes), so p and FDR are multiplied by 10 for the verdict"
+     "detail": "LOC117692324 (mitogen-activated protein kinase kinase kinase 4-like), gene_body: diff -6.85 points, p 0.257, FDR 1; best of 10 tests (10 matching genes), so p and FDR are multiplied by 10 for the verdict"
     },
     {
      "name": "serine protease HTRA2, mitochondrial",
      "status": "not_replicated",
-     "detail": "LOC105347711 (serine protease HTRA2, mitochondrial), gene_body: diff -2.38 points, p 0.12, FDR 0.954"
+     "detail": "LOC105347711 (serine protease HTRA2, mitochondrial), gene_body: diff -0.22 points, p 0.81, FDR 1"
     },
     {
      "name": "apoptosis-inducing factor 1, mitochondrial",
      "status": "not_replicated",
-     "detail": "LOC105348828 (apoptosis-inducing factor 1, mitochondrial), gene_body: diff +2.40 points, p 0.429, FDR 0.997"
+     "detail": "LOC105348828 (apoptosis-inducing factor 1, mitochondrial), gene_body: diff +2.04 points, p 0.37, FDR 1"
     },
     {
      "name": "capping protein inhibiting regulator of actin dynamics",
      "status": "not_replicated",
-     "detail": "LOC117684293 (capping protein inhibiting regulator of actin dynamics), gene_body: diff -2.44 points, p 0.273, FDR 0.992"
+     "detail": "LOC117684293 (capping protein inhibiting regulator of actin dynamics), gene_body: diff -2.29 points, p 0.318, FDR 1"
     },
     {
      "name": "FERM domain-containing protein 5",
      "status": "not_replicated",
-     "detail": "LOC105322131 (FERM domain-containing protein 5), gene_body: diff -0.15 points, p 0.897, FDR 0.997"
+     "detail": "LOC105322131 (FERM domain-containing protein 5), gene_body: diff -1.22 points, p 0.309, FDR 1"
     },
     {
      "name": "spectrin beta chain",
      "status": "not_replicated",
-     "detail": "LOC105340614 (spectrin beta chain), gene_body: diff -0.57 points, p 0.581, FDR 0.997; best of 2 tests (2 matching genes), so p and FDR are multiplied by 2 for the verdict"
+     "detail": "LOC105323682 (spectrin beta chain), gene_body: diff -1.39 points, p 0.31, FDR 1; best of 2 tests (2 matching genes), so p and FDR are multiplied by 2 for the verdict"
     },
     {
      "name": "E3 ubiquitin-protein ligase RNF213-like",
      "status": "not_replicated",
-     "detail": "LOC136271845 (E3 ubiquitin-protein ligase rnf213-alpha-like), gene_body: diff -7.24 points, p 0.021, FDR 0.799; best of 7 tests (7 matching genes), so p and FDR are multiplied by 7 for the verdict"
+     "detail": "LOC136271845 (E3 ubiquitin-protein ligase rnf213-alpha-like), gene_body: diff -6.09 points, p 0.0133, FDR 0.837; best of 7 tests (7 matching genes), so p and FDR are multiplied by 7 for the verdict"
     },
     {
      "name": "E3 ubiquitin-protein ligase TRIM71-like",
      "status": "not_replicated",
-     "detail": "LOC105332187 (E3 ubiquitin-protein ligase TRIM71), gene_body: diff -7.74 points, p 0.00371, FDR 0.524; best of 260 tests (260 matching genes), so p and FDR are multiplied by 260 for the verdict"
+     "detail": "LOC136269765 (E3 ubiquitin-protein ligase TRIM71-like), gene_body: diff -2.77 points, p 0.00343, FDR 0.615; best of 260 tests (260 matching genes), so p and FDR are multiplied by 260 for the verdict"
     },
     {
      "name": "prostaglandin reductase-3",
      "status": "not_replicated",
-     "detail": "LOC105328838 (prostaglandin reductase-3), gene_body: diff -0.39 points, p 0.885, FDR 0.997"
+     "detail": "LOC105328838 (prostaglandin reductase-3), gene_body: diff -2.47 points, p 0.407, FDR 1"
     },
     {
      "name": "probable nuclear hormone receptor HR3",
      "status": "not_replicated",
-     "detail": "LOC105335191 (probable nuclear hormone receptor HR3), gene_body: diff -1.55 points, p 0.253, FDR 0.992"
+     "detail": "LOC105335191 (probable nuclear hormone receptor HR3), gene_body: diff -1.43 points, p 0.253, FDR 1"
     },
     {
      "name": "histone deacetylase 6",
      "status": "not_replicated",
-     "detail": "LOC105348104 (histone deacetylase 6), gene_body: diff +2.90 points, p 0.585, FDR 0.997; best of 2 tests (2 matching genes), so p and FDR are multiplied by 2 for the verdict"
+     "detail": "LOC105346468 (histone deacetylase 6), gene_body: diff +0.71 points, p 0.652, FDR 1; best of 2 tests (2 matching genes), so p and FDR are multiplied by 2 for the verdict"
     },
     {
      "name": "S phase cyclin A-associated protein in the endoplasmic reticulum",
      "status": "not_replicated",
-     "detail": "LOC105348300 (S phase cyclin A-associated protein in the endoplasmic reticulum), gene_body: diff -0.10 points, p 0.954, FDR 0.997"
+     "detail": "LOC105348300 (S phase cyclin A-associated protein in the endoplasmic reticulum), gene_body: diff -0.04 points, p 0.99, FDR 1"
     },
     {
      "name": "uncharacterized LOC117687382",
      "status": "not_replicated",
-     "detail": "LOC117687382 (uncharacterized LOC117687382), gene_body: diff +0.58 points, p 0.477, FDR 0.997"
+     "detail": "LOC117687382 (uncharacterized LOC117687382), gene_body: diff +0.59 points, p 0.455, FDR 1"
     }
    ],
    "approximate": true
