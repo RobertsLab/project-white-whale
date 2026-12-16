@@ -1,0 +1,67 @@
+# Written by `whale record-rnaseq` from this study's RNA-seq run (workflows/rnaseq).
+study_id: FALLET2022_MICROBIAL_TRANSGEN_WGBS
+generated_on: '2026-12-16'
+nextflow_run: hopeful_leakey
+commit: ccf6c52e872bcda8dd44f7db678b31815f4bdef4
+genome_assembly: GCF_963853765.1
+quantifier:
+  salmon: 1.10.3
+  decoys: true
+  kmer: 31
+libraries: 119
+passed: 119
+failed: []
+layouts:
+- PE
+- SE
+strandedness:
+  reverse: 119
+mixed_strandedness: false
+qc:
+  reads_in:
+    n: 119
+    median: 28341093.0
+    mean: 28327252.34
+    min: 9297293.0
+    max: 87523406.0
+    sd: 13821695.48
+  mapping_pct:
+    n: 119
+    median: 70.45
+    mean: 67.37
+    min: 31.11
+    max: 74.45
+    sd: 8.61
+  decoy_pct:
+    n: 119
+    median: 2.94
+    mean: 2.39
+    min: 1.03
+    max: 3.36
+    sd: 0.81
+  fragments_mapped:
+    n: 119
+    median: 17976450.0
+    mean: 18834364.73
+    min: 6268199.0
+    max: 62227456.0
+    sd: 10123983.18
+  genes_tpm_ge1:
+    n: 119
+    median: 21094.0
+    mean: 19788.55
+    min: 14747.0
+    max: 22027.0
+    sd: 2049.89
+genes:
+  universe: 32132
+  tpm_ge1_in_every_passing_library: 10546
+  matrices:
+  - gene_tpm.tsv.gz
+  - gene_counts.tsv.gz
+  - gene_length.tsv.gz
+files:
+  files: 1217
+  bytes: 591305670
+  on_data_host: true
+  url: https://gannet.fish.washington.edu/v1_web/project-white-whale/rnaseq/FALLET2022_MICROBIAL_TRANSGEN_WGBS/
