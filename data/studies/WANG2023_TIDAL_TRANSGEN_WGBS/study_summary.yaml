@@ -1,9 +1,9 @@
 # Written by `whale record-run` from this study's qc_summary.tsv; read by the dashboard.
 study_id: WANG2023_TIDAL_TRANSGEN_WGBS
 part: null
-generated_on: '2026-11-18'
-nextflow_run: elated_pesquet
-commit: 45eacf524cd19daea9c45eb8c0d3aa507d68828f
+generated_on: '2026-12-16'
+nextflow_run: hopeful_escher
+commit: 9082fd2ca8e0f3fceca973716e2e254e47305fe7
 genome_assembly: GCF_963853765.1
 chemistry: wgbs
 snp_mask:
@@ -16,46 +16,46 @@ failed: []
 qc:
   mapping_pct:
     n: 24
-    median: 58.15
-    mean: 57.94
-    min: 54.0
-    max: 60.3
-    sd: 1.58
+    median: 59.95
+    mean: 59.71
+    min: 56.7
+    max: 61.4
+    sd: 1.12
   duplication_pct:
     n: 24
-    median: 14.25
-    mean: 14.52
-    min: 10.6
-    max: 18.44
-    sd: 2.01
+    median: 14.38
+    mean: 14.62
+    min: 10.59
+    max: 18.61
+    sd: 2.04
   conversion_pct:
     n: 24
-    median: 97.08
-    mean: 97.03
-    min: 96.3
-    max: 97.59
-    sd: 0.27
+    median: 99.55
+    mean: 99.5
+    min: 99.29
+    max: 99.62
+    sd: 0.11
   cpgs_5x:
     n: 24
-    median: 8776622.5
-    mean: 8784299.75
-    min: 8477492.0
-    max: 9148733.0
-    sd: 202664.2
+    median: 8542768.0
+    mean: 8549331.29
+    min: 8230691.0
+    max: 8975813.0
+    sd: 237878.04
   mean_depth:
     n: 24
-    median: 19.73
-    mean: 19.73
-    min: 17.74
-    max: 22.65
-    sd: 1.21
+    median: 18.12
+    mean: 18.18
+    min: 16.33
+    max: 20.8
+    sd: 1.14
 cpg_methylation_pct:
   n: 24
-  median: 11.47
-  mean: 11.44
-  min: 9.95
-  max: 12.76
-  sd: 0.89
+  median: 9.4
+  mean: 9.55
+  min: 7.97
+  max: 11.09
+  sd: 1.0
 by_factor:
 - factor_id: tidal_level
   column: tidal_level
@@ -63,17 +63,17 @@ by_factor:
   levels:
   - level: Sub
     n: 6
-    median: 12.72
-    mean: 12.69
-    min: 12.57
-    max: 12.76
-    sd: 0.07
+    median: 11.03
+    mean: 11.02
+    min: 10.92
+    max: 11.09
+    sd: 0.06
   - level: In
     n: 18
-    median: 11.31
-    mean: 11.03
-    min: 9.95
-    max: 11.71
+    median: 9.19
+    mean: 9.07
+    min: 7.97
+    max: 9.96
     sd: 0.58
 - factor_id: generation
   column: generation
@@ -81,24 +81,24 @@ by_factor:
   levels:
   - level: F0
     n: 12
-    median: 12.11
-    mean: 11.88
-    min: 9.95
-    max: 12.76
-    sd: 0.96
+    median: 10.32
+    mean: 10.04
+    min: 7.97
+    max: 11.09
+    sd: 1.12
   - level: F1
     n: 6
-    median: 10.81
-    mean: 10.86
-    min: 10.36
-    max: 11.4
-    sd: 0.45
+    median: 8.84
+    mean: 8.87
+    min: 8.4
+    max: 9.4
+    sd: 0.4
   - level: F2
     n: 6
-    median: 11.51
-    mean: 11.15
-    min: 10.26
-    max: 11.71
+    median: 9.47
+    mean: 9.27
+    min: 8.38
+    max: 9.96
     sd: 0.65
 - factor_id: treatment
   column: treatment
@@ -106,100 +106,100 @@ by_factor:
   levels:
   - level: C
     n: 12
-    median: 11.4
-    mean: 11.35
-    min: 9.95
-    max: 12.73
-    sd: 0.97
+    median: 9.35
+    mean: 9.46
+    min: 7.97
+    max: 11.09
+    sd: 1.1
   - level: H
     n: 12
-    median: 11.54
-    mean: 11.54
-    min: 10.39
-    max: 12.76
-    sd: 0.82
+    median: 9.59
+    mean: 9.64
+    min: 8.54
+    max: 11.06
+    sd: 0.92
 by_condition:
 - condition: In_F0_C
   n: 3
-  median: 11.25
-  mean: 10.88
-  min: 9.95
-  max: 11.43
-  sd: 0.81
+  median: 9.13
+  mean: 8.8
+  min: 7.97
+  max: 9.31
+  sd: 0.72
 - condition: In_F0_H
   n: 3
-  median: 11.56
-  mean: 11.25
-  min: 10.56
-  max: 11.65
-  sd: 0.61
+  median: 9.64
+  mean: 9.3
+  min: 8.54
+  max: 9.73
+  sd: 0.66
 - condition: In_F1_C
   n: 3
-  median: 10.44
-  mean: 10.72
-  min: 10.36
-  max: 11.37
-  sd: 0.56
+  median: 8.49
+  mean: 8.76
+  min: 8.4
+  max: 9.4
+  sd: 0.55
 - condition: In_F1_H
   n: 3
-  median: 10.96
-  mean: 11.0
-  min: 10.66
-  max: 11.4
-  sd: 0.37
+  median: 8.86
+  mean: 8.98
+  min: 8.82
+  max: 9.25
+  sd: 0.24
 - condition: In_F2_C
   n: 3
-  median: 11.5
-  mean: 11.1
-  min: 10.26
-  max: 11.54
-  sd: 0.73
+  median: 9.4
+  mean: 9.25
+  min: 8.38
+  max: 9.96
+  sd: 0.8
 - condition: In_F2_H
   n: 3
-  median: 11.53
-  mean: 11.21
-  min: 10.39
-  max: 11.71
-  sd: 0.71
+  median: 9.54
+  mean: 9.3
+  min: 8.57
+  max: 9.79
+  sd: 0.64
 - condition: Sub_F0_C
   n: 3
-  median: 12.71
-  mean: 12.69
-  min: 12.63
-  max: 12.73
-  sd: 0.05
+  median: 11.05
+  mean: 11.04
+  min: 10.97
+  max: 11.09
+  sd: 0.06
 - condition: Sub_F0_H
   n: 3
-  median: 12.72
-  mean: 12.68
-  min: 12.57
-  max: 12.76
-  sd: 0.1
+  median: 11.01
+  mean: 11.0
+  min: 10.92
+  max: 11.06
+  sd: 0.07
 genes:
   universe: 33331
   min_cpgs: 5
   gene_body:
-    covered_in_all: 31938
+    covered_in_all: 31806
     meth_pct:
-      n: 31938
-      median: 4.34
-      mean: 18.06
-      min: 0.32
-      max: 90.82
-      sd: 22.05
-    methylated_ge_50pct: 4675
+      n: 31806
+      median: 2.24
+      mean: 16.43
+      min: 0.0
+      max: 91.75
+      sd: 22.67
+    methylated_ge_50pct: 4515
   promoter:
-    covered_in_all: 30664
+    covered_in_all: 30583
     meth_pct:
-      n: 30664
-      median: 2.73
-      mean: 6.25
-      min: 0.46
-      max: 91.81
-      sd: 10.33
-    methylated_ge_50pct: 500
+      n: 30583
+      median: 0.57
+      mean: 4.28
+      min: 0.0
+      max: 92.34
+      sd: 10.58
+    methylated_ge_50pct: 487
 methylomes:
   files: 288
-  bytes: 2210747807
+  bytes: 2122444056
   on_data_host: true
   url: https://gannet.fish.washington.edu/v1_web/project-white-whale/methylomes/WANG2023_TIDAL_TRANSGEN_WGBS/
