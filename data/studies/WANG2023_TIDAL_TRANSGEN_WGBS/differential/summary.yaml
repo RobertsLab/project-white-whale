@@ -1,9 +1,9 @@
 # Written by `whale differential` (src/whale/differential.py, workflows/differential/dss.R).
 study_id: WANG2023_TIDAL_TRANSGEN_WGBS
-generated_on: '2026-11-20'
+generated_on: '2026-12-17'
 genome_assembly: GCF_963853765.1
 snp_mask: GCF_963853765.1.snpmask.v1
-gene_tables_from_run: elated_pesquet
+gene_tables_from_run: hopeful_escher
 method:
   test: DSS beta-binomial regression (DMLfit.multiFactor, Wald test per coefficient)
   dss_version: 2.58.0
@@ -34,56 +34,56 @@ jobs:
     units: 24
     regions:
       gene_body:
-        genes_tested: 31808
+        genes_tested: 31663
         tests:
           tidal_levelIn:
-            fdr_lt_0.05: 3645
-            lambda: 1.937
-            up: 213
-            down: 3432
-            and_abs_diff_ge_10: 556
+            fdr_lt_0.05: 4491
+            lambda: 3.196
+            up: 140
+            down: 4351
+            and_abs_diff_ge_10: 624
           generationF1:
-            fdr_lt_0.05: 403
-            lambda: 1.138
-            up: 290
-            down: 113
-            and_abs_diff_ge_10: 41
+            fdr_lt_0.05: 606
+            lambda: 1.576
+            up: 357
+            down: 249
+            and_abs_diff_ge_10: 61
           generationF2:
-            fdr_lt_0.05: 280
-            lambda: 1.475
-            up: 183
-            down: 97
-            and_abs_diff_ge_10: 43
+            fdr_lt_0.05: 370
+            lambda: 1.427
+            up: 229
+            down: 141
+            and_abs_diff_ge_10: 61
           treatmentH:
-            fdr_lt_0.05: 8
-            lambda: 0.723
-            up: 6
+            fdr_lt_0.05: 6
+            lambda: 0.854
+            up: 4
             down: 2
             and_abs_diff_ge_10: 2
       promoter:
-        genes_tested: 30404
+        genes_tested: 30314
         tests:
           tidal_levelIn:
-            fdr_lt_0.05: 451
-            lambda: 1.266
-            up: 108
-            down: 343
-            and_abs_diff_ge_10: 93
+            fdr_lt_0.05: 670
+            lambda: 1.76
+            up: 71
+            down: 599
+            and_abs_diff_ge_10: 109
           generationF1:
-            fdr_lt_0.05: 51
-            lambda: 0.975
-            up: 27
-            down: 24
-            and_abs_diff_ge_10: 19
-          generationF2:
-            fdr_lt_0.05: 53
-            lambda: 1.123
-            up: 24
+            fdr_lt_0.05: 60
+            lambda: 1.205
+            up: 31
             down: 29
-            and_abs_diff_ge_10: 10
+            and_abs_diff_ge_10: 21
+          generationF2:
+            fdr_lt_0.05: 52
+            lambda: 1.123
+            up: 22
+            down: 30
+            and_abs_diff_ge_10: 15
           treatmentH:
-            fdr_lt_0.05: 2
-            lambda: 0.841
-            up: 2
+            fdr_lt_0.05: 3
+            lambda: 0.916
+            up: 3
             down: 0
             and_abs_diff_ge_10: 0

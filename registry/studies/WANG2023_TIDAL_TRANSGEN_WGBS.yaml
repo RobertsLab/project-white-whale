@@ -80,12 +80,13 @@ limitations: >
   comes from run library_name. (4) Pooling, heat-shock dose and sex not yet
   confirmed from the paper's methods. (5) Read 2 of every library starts with a
   synthetic low-complexity tail (adaptase-type library) whose bases read as
-  methylated C. Run elated_pesquet did not clip it: its conversion estimate
-  (96.3-97.6%) and its CpG methylation levels (~1.5 points too high) carry
-  that artifact, and it ran with a 96% gate. The study config now clips the
-  tail (--clip_r2 18 --three_prime_clip_r1 18) and uses the base 98% gate;
-  results committed from elated_pesquet are not comparable to other studies
-  until the study is re-run.
+  methylated C. The first run (elated_pesquet) did not clip it: its
+  conversion estimate (96.3-97.6%) and CpG methylation levels (about 2
+  points too high) carried that artifact, and it ran with a 96% gate. The
+  committed results come from the re-run hopeful_escher (2026-12-16), which
+  clips the tail (--clip_r2 18 --three_prime_clip_r1 18) and passes all 24
+  libraries at the base 98% gate (conversion 99.3-99.6%, median CpG
+  methylation 9.4%).
 
 provenance:
   registered_by: "Steven Roberts"
@@ -102,7 +103,8 @@ provenance:
     the paper's methods still to be read. Same lab and Laoting populations as
     WANG2020_TIDAL_HEAT_WGBS. Diploid assumed (wild-derived). Run sick_jang
     failed all 24 libraries on conversion (96.3-97.6% < 98%); accepted
-    2026-11-18 by lowering qc_min_conversion to 96 in the study config.
+    2026-11-18 by lowering qc_min_conversion to 96 in the study config;
+    the gate went back to 98 once read 2 was clipped.
   source_links:
     - "https://doi.org/10.1016/j.scitotenv.2023.162112"
     - "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA807732"

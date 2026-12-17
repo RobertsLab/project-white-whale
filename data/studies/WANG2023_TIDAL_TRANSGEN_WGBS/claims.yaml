@@ -8,8 +8,10 @@ sources:
     only the subscription DOI link, Semantic Scholar has no open-access PDF. Methods, figures, tables and supplements
     were not seen, so DMG calling method, thresholds and region (gene body vs promoter) are unknown.'
 caveats:
-- 'These results come from run elated_pesquet, which did not clip the synthetic tail on read 2; global methylation
-  levels are about 1.5 points too high and are not compared here. Re-run with the clipping in PR #61.'
+- 'These results come from run hopeful_escher, which clips the synthetic tail on read 2 (--clip_r2 18 --three_prime_clip_r1
+  18) and passes all 24 libraries at the 98% conversion gate (99.3-99.6%). The earlier unclipped run elated_pesquet
+  had conversion of 96.3-97.6% and CpG methylation about 2 points higher; verdicts are the same in both runs. The
+  intertidal vs subtidal test is strongly inflated (gene-body lambda 3.2), so its gene count is not trusted.'
 - Only the abstract could be read (closed access), so the claims are few and the paper's methods, thresholds and
   gene lists are unknown.
 claims:
