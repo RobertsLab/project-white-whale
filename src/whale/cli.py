@@ -797,7 +797,8 @@ def differential_cmd(study_ids, all_studies, engine, plan_only):
 @click.option("--plan", "plan_only", is_flag=True, help="Show the design and contrasts; fit nothing.")
 def rnaseq_differential_cmd(study_ids, engine, plan_only):
     """Differential expression between the paired RNA-seq groups of a study, with DESeq2 (PLAN.md §7.2,
-    items 4-5). Every group in paired_rnaseq.match is tested against the first.
+    items 4-5). Every group in paired_rnaseq.match is tested against the first group of its
+    comparison set (`set`; all groups form one set when none is given), one DESeq2 model per set.
 
     Writes data/studies/<ID>/rnaseq/differential/: design.tsv, contrasts.tsv, one table per contrast,
     run_info.tsv and summary.yaml."""
@@ -819,10 +820,12 @@ def rnaseq_differential_cmd(study_ids, engine, plan_only):
             click.echo(click.style(f"{sid}: {exc}", fg="yellow"))
             failed.append(sid)
             continue
-        click.echo(click.style(sid, bold=True) + f": {len(p['design'])} libraries, {p['formula']}")
+        click.echo(click.style(sid, bold=True)
+                   + f": {p['libraries']} libraries in {len(p['design'])} samples, {p['formula']}")
         for c in p["contrasts"]:
             meth = f" (methylation: {c['methylation_coef']})" if c["methylation_coef"] else " (no methylation coefficient)"
-            click.echo(f"  {c['contrast_id']}: {c['label']} vs {c['reference_label']}{meth}")
+            form = f" [{c['formula']}]" if p["formula"] == "per set" else ""
+            click.echo(f"  {c['contrast_id']}: {c['label']} vs {c['reference_label']}{meth}{form}")
         if plan_only:
             continue
         dest = out_dir(repo, sid)

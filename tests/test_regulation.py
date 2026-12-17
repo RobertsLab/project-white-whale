@@ -25,6 +25,7 @@ from whale.reference import (
 )
 from whale.regulation import (
     _cells,
+    _dss_tables,
     adjusted_noise,
     bins,
     build,
@@ -471,3 +472,146 @@ def test_rnaseq_differential_cli_plan(repo, monkeypatch):
     res = CliRunner().invoke(main, ["rnaseq-differential", "--study", "P2020_X_WGBS", "--plan"])
     assert res.exit_code == 0, res.output
     assert "heatH: heat vs ctrl (methylation: heatH)" in res.output
+
+
+# --------------------------------------------------------------------------- comparison sets and pools
+
+def _fallet_like(repo, *, with_differential=False):
+    """FALLET2022-shaped RNA-seq: larval pools sequenced as two libraries each (one BioSample), juvenile
+    pools one library each from two families; one comparison set per stage, UV against exposed."""
+    sid = "P2020_X_WGBS"
+    path = repo / "registry" / "studies" / f"{sid}.yaml"
+    s = yaml.safe_load(path.read_text())
+    s["quality_flags"] = []
+    s["paired_rnaseq"]["match"] = [
+        {"label": "larvae UV", "set": "larvae", "methylation": {"trt": "C"}, "rnaseq": {"stage": "L", "src": "UV"}},
+        {"label": "larvae exposed", "set": "larvae", "methylation": {"trt": "H"}, "rnaseq": {"stage": "L", "src": "Ex"}},
+        {"label": "juveniles UV", "set": "juveniles", "methylation": {"trt": "C"}, "rnaseq": {"stage": "J", "src": "UV"}},
+        {"label": "juveniles exposed", "set": "juveniles", "methylation": {"trt": "H"}, "rnaseq": {"stage": "J", "src": "Ex"}},
+    ]
+    s["paired_rnaseq"]["replicates_within"] = ["isolate"]
+    path.write_text(yaml.safe_dump(s))
+    r = repo / "data" / "studies" / sid / "rnaseq"
+    rows = []
+    for src in ("UV", "Ex"):
+        for pool in range(3):                                   # 3 larval pools, 2 libraries each, one family
+            for lib in "ab":
+                rows.append({"sample_id": f"L{src}{pool}{lib}", "sample_accession": f"SAM_L{src}{pool}",
+                             "stage": "L", "src": src, "isolate": "F32"})
+        for pool, fam in enumerate(["F11", "F32", "F11", "F32"]):   # 4 juvenile pools, both families
+            rows.append({"sample_id": f"J{src}{pool}", "sample_accession": f"SAM_J{src}{pool}",
+                         "stage": "J", "src": src, "isolate": fam})
+    _tsv(r / "samplesheet.tsv", rows)
+    libs = [x["sample_id"] for x in rows]
+    (r / "qc_summary.tsv").write_text("sample_id\tqc_pass\n" + "".join(f"{x}\ttrue\n" for x in libs))
+    _gz(r / "gene_counts.tsv.gz", [["gene_id", *libs], *[[g, *[100] * len(libs)] for g in GENES]])
+    _gz(r / "gene_length.tsv.gz", [["gene_id", *libs], *[[g, *[1500] * len(libs)] for g in GENES]])
+    pct = np.linspace(0, 99, len(GENES))
+    base = 2 ** (8 - ((pct - 60) / 25) ** 2) + 1
+    rng = np.random.default_rng(5)
+    tpm = base[:, None] * np.exp(rng.normal(0, 1, (len(GENES), len(libs))) * (0.8 - 0.7 * pct / 100)[:, None])
+    _gz(r / "gene_tpm.tsv.gz", [["gene_id", *libs], *[[g, *np.round(t, 3)] for g, t in zip(GENES, tpm, strict=True)]])
+    (r / "rnaseq_manifest.tsv").unlink()
+    if with_differential:
+        p = plan(repo, sid)
+        dest = r / "differential"
+        write_inputs(p, dest)
+        for c in p["contrasts"]:
+            _gz(dest / f"{c['contrast_id']}.tsv.gz",
+                [["gene_id", "base_mean", "log2fc", "lfc_se", "stat", "p", "fdr", "log2fc_shrunk"],
+                 *[[g, 200, 0.1, 0.2, 0.5, 0.6, 0.6, 0.05] for g in GENES]])
+        (dest / "run_info.tsv").write_text("key\tvalue\ndeseq2_version\t1.50.2\nmin_count_libs\t3\n")
+        write_summary(p, dest, today="2026-12-14")
+    return r
+
+
+def test_rnaseq_differential_plan_with_sets_and_pooled_libraries(repo):
+    r = _fallet_like(repo)
+    p = plan(repo, "P2020_X_WGBS")
+    assert p["libraries"] == 20 and len(p["design"]) == 14               # 12 larval libraries are 6 pools
+    pool = next(x for x in p["design"] if x["library"] == "SAM_LUV0")
+    assert pool["libraries"] == "LUV0a,LUV0b" and pool["set"] == "larvae"
+    # isolate varies within the juvenile groups only, so only the juvenile model has it
+    assert p["formula"] == "per set" and p["covariates"] == ["isolate"]
+    larvae, juveniles = p["contrasts"]
+    assert (larvae["contrast_id"], larvae["formula"], larvae["reference_group"], larvae["group"]) == \
+        ("larvae.heatH", "~ group", "g0", "g1")
+    assert (juveniles["contrast_id"], juveniles["formula"], juveniles["reference_group"], juveniles["group"]) == \
+        ("juveniles.heatH", "~ isolate + group", "g2", "g3")
+    assert (larvae["samples"], larvae["libraries"]) == (3, 6) and larvae["methylation_coef"] == "heatH"
+    dest = r / "differential"
+    write_inputs(p, dest)
+    design = (dest / "design.tsv").read_text().splitlines()
+    assert design[0].split("\t") == ["library", "libraries", "set", "isolate", "group"]
+    assert "SAM_LUV0\tLUV0a,LUV0b\tlarvae\t\tg0" in design
+    contrasts = (dest / "contrasts.tsv").read_text().splitlines()
+    assert contrasts[2].split("\t")[:4] == ["juveniles.heatH", "juveniles", "g3", "g2"]
+
+
+def test_rnaseq_differential_set_with_one_group_is_refused(repo):
+    _fallet_like(repo)
+    path = repo / "registry" / "studies" / "P2020_X_WGBS.yaml"
+    s = yaml.safe_load(path.read_text())
+    s["paired_rnaseq"]["match"][3]["set"] = "juveniles exposed"
+    path.write_text(yaml.safe_dump(s))
+    with pytest.raises(RnaseqDifferentialError, match="set 'juveniles' needs at least two groups"):
+        plan(repo, "P2020_X_WGBS")
+
+
+def test_rnaseq_differential_a_shared_biosample_study_keeps_libraries_apart(repo):
+    _fallet_like(repo)
+    path = repo / "registry" / "studies" / "P2020_X_WGBS.yaml"
+    s = yaml.safe_load(path.read_text())
+    s["quality_flags"] = ["shared_biosample"]
+    path.write_text(yaml.safe_dump(s))
+    assert len(plan(repo, "P2020_X_WGBS")["design"]) == 20
+
+
+def test_regulation_with_sets_uses_each_sets_reference_and_counts_pools_once(repo):
+    _fallet_like(repo, with_differential=True)
+    data, _ = build(repo)
+    s = data["studies"][0]
+    lu, le, ju, je = s["groups"]
+    assert (lu["set"], lu["rnaseq_libraries"], lu["rnaseq_samples"]) == ("larvae", 6, 3)
+    assert (ju["rnaseq_libraries"], ju["rnaseq_samples"]) == (4, 4)
+    # noise is between pools: the larval cell has 3 samples, the juvenile groups split by family into 2 + 2
+    assert lu["noise_cells"] == [3] and lu["opportunity"]["noise"] is not None
+    assert ju["opportunity"]["noise"] is None
+    ch = s["change"]
+    assert [(c["contrast_id"], c["set"], c["reference"]) for c in ch["contrasts"]] == \
+        [("larvae.heatH", "larvae", "larvae UV"), ("juveniles.heatH", "juveniles", "juveniles UV")]
+    assert all("plasticity" in c for c in ch["contrasts"])
+
+
+def test_regulation_skips_a_contrast_whose_reference_has_no_libraries(repo):
+    r = _fallet_like(repo, with_differential=True)
+    qc = (r / "qc_summary.tsv").read_text().splitlines()
+    (r / "qc_summary.tsv").write_text("\n".join(x.replace("true", "false") if x.startswith("JUV") else x
+                                                for x in qc) + "\n")
+    data, _ = build(repo)
+    larvae, juveniles = data["studies"][0]["change"]["contrasts"]
+    assert "plasticity" in larvae
+    assert juveniles["skipped"].startswith("the reference group of its set")
+
+
+def test_cochange_uses_the_dss_stratum_that_holds_the_set(tmp_path):
+    def job(job_id, model, stratum, coef="exposureEx"):
+        return {"job_id": job_id, "model": model, "stratum": stratum,
+                "all_units": {"regions": {"gene_body": {"tests": {coef: {}}}}}}
+    d = tmp_path / "S"
+    (d / "differential").mkdir(parents=True)
+    (d / "differential" / "summary.yaml").write_text(yaml.safe_dump({"jobs": [
+        job("main", "main", None),
+        job("exposure.L", "exposure", "stage=L"),
+        job("exposure.L.F1", "exposure", "stage=L,gen=F1"),
+        job("exposure.J", "exposure", "stage=J"),
+        job("other", "other", "stage=L", coef="genF2"),
+    ]}))
+    cols = {"stage": "dev_stage", "gen": "generation"}
+    larvae_f1 = {"dev_stage": "L", "generation": "F1", "src": "UV"}
+    assert _dss_tables(d, "exposureEx", larvae_f1, cols) == ("exposure.L.F1", "stage=L,gen=F1", "")   # most specific
+    assert _dss_tables(d, "exposureEx", {"dev_stage": "J", "generation": "F2"}, cols)[:2] == ("exposure.J", "stage=J")
+    assert _dss_tables(d, "exposureEx", {"src": "UV"}, cols)[:2] == ("main", "")   # no stratum holds it
+    assert _dss_tables(d, "exposureEx")[:2] == ("main", "")
+    assert _dss_tables(d, "genF2", larvae_f1, cols)[0] == "other"
+    assert _dss_tables(d, "missing")[2] == "no differential-methylation job tests missing"

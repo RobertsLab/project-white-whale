@@ -81,6 +81,7 @@
             "required": ["methylation", "rnaseq"],
             "properties": {
               "label": {"type": "string"},
+              "set": {"type": "string", "minLength": 1, "description": "Comparison set: groups with the same set are tested against the first group of that set, in its own DESeq2 model (`whale rnaseq-differential`). Leave it out when every group is tested against the first group of the list."},
               "methylation": {"type": "object", "minProperties": 1, "additionalProperties": {"type": ["string", "number"]}},
               "rnaseq": {"type": "object", "minProperties": 1, "additionalProperties": {"type": ["string", "number"]}}
             }

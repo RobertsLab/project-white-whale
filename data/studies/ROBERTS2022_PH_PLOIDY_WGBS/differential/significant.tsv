@@ -1,38 +1,39 @@
 job_id	analysis	region	coef	gene_id	symbol	mean_pct	diff	fdr
-main	all_units	gene_body	ploidytriploid	105327755	LOC105327755	65.88	6.78	0.03843
-main	all_units	gene_body	ploidytriploid	105331697	LOC105331697	35.34	8.35	0.00664
-main	all_units	gene_body	ploidytriploid	105335458	LOC105335458	23.2	5.02	0.00115
-main	all_units	gene_body	ploidytriploid	136274827	LOC136274827	28.67	28.48	0.0419
-main	all_units	gene_body	ploidytriploid	105329908	LOC105329908	65.29	8.71	0.03843
-main	all_units	gene_body	ploidytriploid	136275703	LOC136275703	26.79	-14.43	0.00664
-main	all_units	gene_body	ploidytriploid	136276344	LOC136276344	6.02	10.27	0.0006023
-main	all_units	promoter	ploidytriploid	136270185	LOC136270185	4.75	4.69	0.04965
-main	all_units	promoter	ph7.7	136273544	LOC136273544	42.54	22.91	1.643e-05
-main	all_units	promoter	ph7.7	105335528	LOC105335528	8.23	5.84	0.03804
-main	all_units	promoter	ph7.7	105338276	LOC105338276	7.39	7.46	0.03804
-main	without_pca_outliers	gene_body	ploidytriploid	105331697	LOC105331697	35.62	8.12	0.04406
-main	without_pca_outliers	gene_body	ploidytriploid	105335458	LOC105335458	22.98	5.11	0.007478
-main	without_pca_outliers	gene_body	ploidytriploid	136275703	LOC136275703	26.22	-14.28	0.04406
-main	without_pca_outliers	gene_body	ploidytriploid	136276344	LOC136276344	5.44	8.93	0.01045
-main	without_pca_outliers	gene_body	ploidytriploid	105319956	LOC105319956	60.86	10.5	0.01045
-main	without_pca_outliers	promoter	ploidytriploid	136272911	LOC136272911	1.9	-3.26	0.008848
-main	without_pca_outliers	promoter	ploidytriploid	105345760	LOC105345760	10.5	-6.04	0.001912
-main	without_pca_outliers	promoter	ploidytriploid	105333144	LOC105333144	27.75	-15	0.008848
-main	without_pca_outliers	promoter	ph7.7	136273544	LOC136273544	43.13	23.91	3.492e-07
-main	without_pca_outliers	promoter	ph7.7	105335655	LOC105335655	0.96	1.37	0.01631
-interaction	all_units	gene_body	ploidytriploid:ph7.7	105320320	LOC105320320	6.49		0.01507
-interaction	all_units	gene_body	ploidytriploid:ph7.7	105332144	LOC105332144	72.48		0.02372
-interaction	all_units	gene_body	ploidytriploid:ph7.7	105333876	LOC105333876	49.55		0.03425
-interaction	all_units	gene_body	ploidytriploid:ph7.7	105341855	LOC105341855	74.61		0.04113
-interaction	all_units	gene_body	ploidytriploid:ph7.7	105318192	LOC105318192	13.81		0.04113
-interaction	all_units	gene_body	ploidytriploid:ph7.7	105344591	LOC105344591	1.39		0.04113
-interaction	all_units	gene_body	ploidytriploid:ph7.7	117691560	LOC117691560	4.79		0.03425
-interaction	all_units	promoter	ploidytriploid:ph7.7	136272615	LOC136272615	60.3		0.002634
-interaction	all_units	promoter	ploidytriploid:ph7.7	105342392	LOC105342392	2.78		0.04954
-interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105333180	LOC105333180	8.88		0.04273
-interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105325370	LOC105325370	4.9		0.04273
-interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105320320	LOC105320320	6.27		0.04273
-interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105333876	LOC105333876	49.48		0.04273
-interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105333099	LOC105333099	7.21		0.01904
-interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	117683777	LOC117683777	2.01		0.04273
-interaction	without_pca_outliers	promoter	ploidytriploid:ph7.7	136272615	LOC136272615	59.6		0.004793
+main	all_units	gene_body	ploidytriploid	105343475	LOC105343475	56.56	6.53	0.04419
+main	all_units	gene_body	ploidytriploid	105335458	LOC105335458	22.35	4.55	0.03838
+main	all_units	gene_body	ploidytriploid	105347891	LOC105347891	2.05	1.99	0.02401
+main	all_units	gene_body	ph7.7	105335276	LOC105335276	2.13	-2.05	0.04553
+main	all_units	gene_body	ph7.7	105325148	LOC105325148	41.48	5.75	0.04553
+main	all_units	gene_body	ph7.7	105345623	LOC105345623	35.3	-6.19	0.04553
+main	all_units	promoter	ploidytriploid	105345760	LOC105345760	10.52	-4.07	0.03638
+main	all_units	promoter	ploidytriploid	105335754	LOC105335754	11.99	-6.56	0.002191
+main	all_units	promoter	ph7.7	136275493	LOC136275493	49.84	-30.16	0.03593
+main	all_units	promoter	ph7.7	117685204	LOC117685204	7.96	8.36	0.04045
+main	all_units	promoter	ph7.7	136273554	LOC136273554	16.03	18.86	0.04045
+main	all_units	promoter	ph7.7	105347930	LOC105347930	5.14	3.71	0.02184
+main	all_units	promoter	ph7.7	109618917	LOC109618917	7.28	-5.19	0.03593
+main	all_units	promoter	ph7.7	105338276	LOC105338276	7.5	7.45	0.02184
+main	without_pca_outliers	gene_body	ploidytriploid	105343475	LOC105343475	55.86	5.48	0.01699
+main	without_pca_outliers	gene_body	ph7.7	105345623	LOC105345623	35.24	-6.68	0.009921
+main	without_pca_outliers	gene_body	ph7.7	117689165	LOC117689165	7.61	5.8	0.009921
+main	without_pca_outliers	promoter	ploidytriploid	105345760	LOC105345760	10.63	-4.39	0.005545
+main	without_pca_outliers	promoter	ploidytriploid	105335754	LOC105335754	12.37	-6.99	0.0009794
+main	without_pca_outliers	promoter	ploidytriploid	105333144	LOC105333144	22.53	-9.04	0.002898
+main	without_pca_outliers	promoter	ph7.7	136275493	LOC136275493	50.57	-34.77	0.00326
+main	without_pca_outliers	promoter	ph7.7	117685204	LOC117685204	8.27	8.51	0.03488
+interaction	all_units	gene_body	ploidytriploid:ph7.7	105329824	LOC105329824	56.11		0.01323
+interaction	all_units	gene_body	ploidytriploid:ph7.7	105333876	LOC105333876	49.61		0.01323
+interaction	all_units	gene_body	ploidytriploid:ph7.7	105342387	LOC105342387	35.37		0.04126
+interaction	all_units	gene_body	ploidytriploid:ph7.7	105344591	LOC105344591	1.49		0.04126
+interaction	all_units	promoter	ploidytriploid:ph7.7	136272615	LOC136272615	60.51		0.01067
+interaction	all_units	promoter	ploidytriploid:ph7.7	105336163	LOC105336163	13.55		0.01067
+interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	136276640	LOC136276640	3.28		0.04046
+interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	136269558	LOC136269558	7.05		0.04046
+interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105329824	LOC105329824	55.86		0.04046
+interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105333876	LOC105333876	49.55		0.04089
+interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105330944	LOC105330944	43.9		0.04046
+interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105339255	LOC105339255	25.39		0.04046
+interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105322558	LOC105322558	60.33		0.04046
+interaction	without_pca_outliers	gene_body	ploidytriploid:ph7.7	105340091	LOC105340091	55.64		0.04089
+interaction	without_pca_outliers	promoter	ploidytriploid:ph7.7	136272615	LOC136272615	59.62		0.002367
+interaction	without_pca_outliers	promoter	ploidytriploid:ph7.7	105347447	LOC105347447	3.85		0.00495
