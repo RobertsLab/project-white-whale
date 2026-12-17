@@ -1,0 +1,74 @@
+# Written by `whale rnaseq-differential` (src/whale/rnaseq_differential.py, workflows/differential/deseq2.R).
+study_id: FALLET2022_MICROBIAL_TRANSGEN_WGBS
+generated_on: '2026-12-17'
+method:
+  test: DESeq2 negative binomial GLM, Wald test per contrast
+  deseq2_version: 1.50.2
+  container: quay.io/biocontainers/bioconductor-deseq2:1.50.2--r45ha27e39d_0
+  counts: Salmon gene counts rounded, with each sample's average transcript length
+    as offset; libraries of one BioSample summed into one sample
+  models: one DESeq2 model per comparison set
+  filter: genes with >= 10 reads in >= 3 samples of the set
+  fdr: Benjamini-Hochberg with DESeq2's independent filtering; significant at < 0.05
+  shrinkage: lfcShrink(type = 'normal') for log2fc_shrunk
+formula: per set
+libraries: 48
+samples: 36
+groups:
+  g0: 3
+  g1: 3
+  g2: 3
+  g3: 3
+  g4: 6
+  g5: 6
+  g6: 6
+  g7: 6
+contrasts:
+- contrast_id: larvae_F1.isolation_sourceExposed
+  set: larvae F1
+  label: F1 larvae Fa.32, exposed
+  reference: F1 larvae Fa.32, UV
+  methylation_coef: isolation_sourceExposed
+  genes_fitted: 22455
+  genes_tested: 20274
+  fdr_lt_0.05: 5369
+  up: 2482
+  down: 2887
+  and_abs_log2fc_ge_1: 339
+  formula: ~ group
+- contrast_id: larvae_F2.isolation_sourceExposed
+  set: larvae F2
+  label: F2 larvae Fa.11, exposed
+  reference: F2 larvae Fa.11, UV
+  methylation_coef: isolation_sourceExposed
+  genes_fitted: 21672
+  genes_tested: 19988
+  fdr_lt_0.05: 5202
+  up: 2235
+  down: 2967
+  and_abs_log2fc_ge_1: 380
+  formula: ~ group
+- contrast_id: juveniles_F1.isolation_sourceExposed
+  set: juveniles F1
+  label: F1 juveniles, exposed
+  reference: F1 juveniles, UV
+  methylation_coef: isolation_sourceExposed
+  genes_fitted: 23903
+  genes_tested: 23889
+  fdr_lt_0.05: 46
+  up: 33
+  down: 13
+  and_abs_log2fc_ge_1: 17
+  formula: ~ isolate + group
+- contrast_id: juveniles_F2.isolation_sourceExposed
+  set: juveniles F2
+  label: F2 juveniles, exposed
+  reference: F2 juveniles, UV
+  methylation_coef: isolation_sourceExposed
+  genes_fitted: 25736
+  genes_tested: 25714
+  fdr_lt_0.05: 545
+  up: 319
+  down: 226
+  and_abs_log2fc_ge_1: 106
+  formula: ~ isolate + group

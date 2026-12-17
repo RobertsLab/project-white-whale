@@ -1,0 +1,5 @@
+contrast_id	set	group	reference_group	label	reference_label	methylation_coef	formula
+larvae_F1.isolation_sourceExposed	larvae F1	g1	g0	F1 larvae Fa.32, exposed	F1 larvae Fa.32, UV	isolation_sourceExposed	~ group
+larvae_F2.isolation_sourceExposed	larvae F2	g3	g2	F2 larvae Fa.11, exposed	F2 larvae Fa.11, UV	isolation_sourceExposed	~ group
+juveniles_F1.isolation_sourceExposed	juveniles F1	g5	g4	F1 juveniles, exposed	F1 juveniles, UV	isolation_sourceExposed	~ isolate + group
+juveniles_F2.isolation_sourceExposed	juveniles F2	g7	g6	F2 juveniles, exposed	F2 juveniles, UV	isolation_sourceExposed	~ isolate + group
