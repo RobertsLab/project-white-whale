@@ -1,5 +1,6 @@
 // Shared by the atlas pages. data/atlas.json is written by `whale build-atlas`
-// (src/whale/atlas.py), in the Pages workflow, from the studies merged to main.
+// (src/whale/atlas.py) and data/regulation.json by `whale build-regulation`
+// (src/whale/regulation.py), in the Pages workflow, from the studies merged to main.
 
 export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -8,9 +9,9 @@ export const pct = (x, d = 0) => (x == null ? "–" : `${(100 * x).toFixed(d)}%`
 export const num = (x, d = 2) => (x == null ? "–" : Number(x).toFixed(d));
 export const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export async function load() {
-  const res = await fetch("data/atlas.json", { cache: "no-store" });
-  if (!res.ok) throw new Error(`data/atlas.json: ${res.status}`);
+export async function load(name = "atlas.json") {
+  const res = await fetch(`data/${name}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`data/${name}: ${res.status}`);
   return res.json();
 }
 

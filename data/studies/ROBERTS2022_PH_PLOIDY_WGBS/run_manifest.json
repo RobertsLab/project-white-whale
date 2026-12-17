@@ -4,10 +4,12 @@
     "part": null,
     "chemistry": "wgbs",
     "genome_assembly": "GCF_963853765.1",
-    "bismark_align_args": "--score_min L,0,-0.6",
+    "bismark_align_args": "--score_min L,0,-0.6 --non_directional",
     "chemistry_align_args": "",
     "extractor_args": "",
+    "ignore_r2": 2,
     "trim_args": "",
+    "swap_mates": [],
     "qc_min_mapping": 20.0,
     "qc_min_conversion": 98.0,
     "qc_min_cpgs_5x": 1000000,
@@ -19,16 +21,16 @@
     "deduplicate": true,
     "profile": "klone",
     "nextflow_version": "26.04.7",
-    "run_name": "curious_mestorf",
-    "commit": "c08293ef932300062b3c8f658ac1aa6877611e49",
-    "session": "9ca7d852-ecb3-407d-9aae-bba89034041e"
+    "run_name": "voluminous_raman",
+    "commit": "81c6f6bcd7a8c7350ef9c983d3f867b7d59e5665",
+    "session": "38ed0a09-34dd-4427-82bb-39e0c943faf5"
   },
   "tool_versions": {
-    "TRIM_GALORE": {
-      "trim_galore": "0.6.10"
-    },
     "FASTQC": {
       "fastqc": "0.12.1"
+    },
+    "TRIM_GALORE": {
+      "trim_galore": "0.6.10"
     },
     "BISMARK_ALIGN": {
       "bismark": "v0.24.2"

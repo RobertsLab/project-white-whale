@@ -315,15 +315,24 @@ def fetch_reference_cmd(assembly, dest, rnaseq, plan_only, check_only):
 @click.option("--assembly", default=None, help="Default: the default assembly in genome_assemblies.yaml.")
 @click.option("--gtf", default=None, type=click.Path(exists=True, dir_okay=False),
               help="Default: genomic.gtf in the assembly's reference bundle.")
-def build_gene_info_cmd(assembly, gtf):
-    """Write data/reference/gene_info/<ACCESSION>.tsv.gz (GeneID, symbol, description) from the GTF; commit it."""
+@click.option("--no-composition", is_flag=True,
+              help="Skip the promoter CpG count, GC and CpG o/e columns (they need genomic.fna and features/promoters.bed).")
+def build_gene_info_cmd(assembly, gtf, no_composition):
+    """Write data/reference/gene_info/<ACCESSION>.tsv.gz (GeneID, symbol, description, and promoter
+    composition when the bundle's FASTA is present) and <ACCESSION>.tx2gene.tsv.gz from the GTF;
+    commit both."""
     from whale.reference import (
         ReferenceError,
+        add_composition,
         build_gene_info,
+        build_tx2gene,
         default_bundle_dir,
         gene_info_path,
+        promoter_composition,
         resolve_assembly,
+        tx2gene_path,
         write_gene_info,
+        write_tx2gene,
     )
 
     repo = _repo()
@@ -335,9 +344,24 @@ def build_gene_info_cmd(assembly, gtf):
     if not src.exists():
         raise click.ClickException(f"{src} not found; run `whale fetch-reference` or pass --gtf.")
     rows = build_gene_info(src)
+    bundle = src.parent
+    fasta, promoters = bundle / "genomic.fna", bundle / "features" / "promoters.bed"
+    note = ""
+    if not no_composition:
+        if fasta.exists() and promoters.exists():
+            comp = promoter_composition(fasta, promoters)
+            rows = add_composition(rows, comp)
+            note = f"; promoter composition for {len(comp):,}"
+        else:
+            click.echo(f"No {fasta.name} or features/promoters.bed beside {src}: promoter composition left out "
+                       "(the regulation analysis needs it).", err=True)
     out = gene_info_path(repo, acc)
     write_gene_info(rows, out)
-    click.echo(f"Wrote {out}: {len(rows):,} genes")
+    click.echo(f"Wrote {out}: {len(rows):,} genes{note}")
+    pairs = build_tx2gene(src)
+    t2g = tx2gene_path(repo, acc)
+    write_tx2gene(pairs, t2g)
+    click.echo(f"Wrote {t2g}: {len(pairs):,} transcripts")
 
 
 @main.command("fetch-fastq")
@@ -677,6 +701,28 @@ def build_atlas_cmd(out, remote):
     click.echo(f"Wrote {path}: {summary_text(data)}")
 
 
+@main.command("build-regulation")
+@click.option("--out", default=None, type=click.Path(file_okay=False), help="Default: site/atlas/data.")
+@click.option("--remote", default="origin", show_default=True)
+@click.option("--cache", default=None, type=click.Path(file_okay=False),
+              help="Where fetched transcript matrices are kept. Default: ~/.cache/whale/regulation.")
+@click.option("--offline", is_flag=True, help="Fetch nothing; the isoform measure is then left out.")
+def build_regulation_cmd(out, remote, cache, offline):
+    """Relate gene methylation to expression in the merged studies with paired RNA-seq (PLAN.md §7.2,
+    analysis 1, and the transcriptional-opportunity tests) and write the page's data
+    (site/atlas/regulation.html)."""
+    from whale.regulation import RegulationError, build, summary_text, write
+
+    repo = _repo()
+    cache_dir = None if offline else (Path(cache) if cache else Path.home() / ".cache" / "whale" / "regulation")
+    try:
+        data, tables = build(repo, repo_url=_repo_url(repo, remote), cache_dir=cache_dir)
+    except RegulationError as exc:
+        raise click.ClickException(str(exc)) from exc
+    path = write(data, tables, Path(out) if out else repo / "site" / "atlas" / "data")
+    click.echo(f"Wrote {path}: {summary_text(data)}")
+
+
 @main.command("differential")
 @click.option("--study", "study_ids", multiple=True,
               help="Study ID (repeatable). Default: the study of the current study branch.")
@@ -739,6 +785,61 @@ def differential_cmd(study_ids, all_studies, engine, plan_only):
                 click.echo(f"  {j['job_id']} {region}: {r['genes_tested']} genes; FDR < 0.05: {hits}")
             if j.get("note"):
                 click.echo(f"  {j['job_id']}: {j['note']}")
+        click.echo(f"  wrote {dest.relative_to(repo)}/")
+    if failed:
+        raise click.ClickException("failed: " + ", ".join(failed))
+
+
+@main.command("rnaseq-differential")
+@click.option("--study", "study_ids", multiple=True, required=True, help="Study ID (repeatable).")
+@click.option("--engine", type=click.Choice(["docker", "apptainer", "local"]), default="docker", show_default=True,
+              help="How to run deseq2.R: the pinned DESeq2 container through Docker or Apptainer, or Rscript on PATH.")
+@click.option("--plan", "plan_only", is_flag=True, help="Show the design and contrasts; fit nothing.")
+def rnaseq_differential_cmd(study_ids, engine, plan_only):
+    """Differential expression between the paired RNA-seq groups of a study, with DESeq2 (PLAN.md §7.2,
+    items 4-5). Every group in paired_rnaseq.match is tested against the first group of its
+    comparison set (`set`; all groups form one set when none is given), one DESeq2 model per set.
+
+    Writes data/studies/<ID>/rnaseq/differential/: design.tsv, contrasts.tsv, one table per contrast,
+    run_info.tsv and summary.yaml."""
+    from whale.rnaseq_differential import (
+        RnaseqDifferentialError,
+        out_dir,
+        plan,
+        run,
+        write_inputs,
+        write_summary,
+    )
+
+    repo = _repo()
+    failed = []
+    for sid in study_ids:
+        try:
+            p = plan(repo, sid)
+        except RnaseqDifferentialError as exc:
+            click.echo(click.style(f"{sid}: {exc}", fg="yellow"))
+            failed.append(sid)
+            continue
+        click.echo(click.style(sid, bold=True)
+                   + f": {p['libraries']} libraries in {len(p['design'])} samples, {p['formula']}")
+        for c in p["contrasts"]:
+            meth = f" (methylation: {c['methylation_coef']})" if c["methylation_coef"] else " (no methylation coefficient)"
+            form = f" [{c['formula']}]" if p["formula"] == "per set" else ""
+            click.echo(f"  {c['contrast_id']}: {c['label']} vs {c['reference_label']}{meth}{form}")
+        if plan_only:
+            continue
+        dest = out_dir(repo, sid)
+        write_inputs(p, dest)
+        try:
+            run(repo, sid, engine)
+        except RnaseqDifferentialError as exc:
+            click.echo(click.style(str(exc), fg="red"))
+            failed.append(sid)
+            continue
+        s = write_summary(p, dest)
+        for c in s["contrasts"]:
+            click.echo(f"  {c['contrast_id']}: {c['genes_tested']} genes tested; FDR < 0.05: {c['fdr_lt_0.05']} "
+                       f"({c['up']} up, {c['down']} down)")
         click.echo(f"  wrote {dest.relative_to(repo)}/")
     if failed:
         raise click.ClickException("failed: " + ", ".join(failed))

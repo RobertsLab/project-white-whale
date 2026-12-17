@@ -88,6 +88,7 @@ Details: [running studies on several machines](docs/running_studies_on_several_m
 [mirroring FASTQ to gannet](docs/fastq_mirror.md),
 [the atlas: pooled tables, landscape and concordance](docs/atlas.md),
 [re-derived differential methylation](docs/differential.md),
+[methylation and expression (Goal 2)](docs/regulation.md),
 [asking Claude about the results (`whale mcp`)](docs/mcp.md).
 
 ## Commands

@@ -1,9 +1,9 @@
 # Written by `whale differential` (src/whale/differential.py, workflows/differential/dss.R).
 study_id: ROBERTS2022_PH_PLOIDY_WGBS
-generated_on: '2026-11-20'
+generated_on: '2026-12-16'
 genome_assembly: GCF_963853765.1
 snp_mask: GCF_963853765.1.snpmask.v1
-gene_tables_from_run: curious_mestorf
+gene_tables_from_run: voluminous_raman
 method:
   test: DSS beta-binomial regression (DMLfit.multiFactor, Wald test per coefficient)
   dss_version: 2.58.0
@@ -20,6 +20,7 @@ method:
     or PC2
 quality_flags:
 - sex_unknown
+- confounded_design
 units: 24
 skipped: []
 jobs:
@@ -32,67 +33,67 @@ jobs:
     units: 24
     regions:
       gene_body:
-        genes_tested: 29525
+        genes_tested: 30488
         tests:
           ploidytriploid:
-            fdr_lt_0.05: 7
-            lambda: 1.03
-            up: 6
-            down: 1
-            and_abs_diff_ge_10: 3
-          ph7.7:
-            fdr_lt_0.05: 0
-            lambda: 1.006
-            up: 0
-            down: 0
-            and_abs_diff_ge_10: 0
-      promoter:
-        genes_tested: 25537
-        tests:
-          ploidytriploid:
-            fdr_lt_0.05: 1
-            lambda: 0.862
-            up: 1
+            fdr_lt_0.05: 3
+            lambda: 0.988
+            up: 3
             down: 0
             and_abs_diff_ge_10: 0
           ph7.7:
             fdr_lt_0.05: 3
-            lambda: 0.883
-            up: 3
-            down: 0
-            and_abs_diff_ge_10: 1
+            lambda: 0.927
+            up: 1
+            down: 2
+            and_abs_diff_ge_10: 0
+      promoter:
+        genes_tested: 27661
+        tests:
+          ploidytriploid:
+            fdr_lt_0.05: 2
+            lambda: 0.9
+            up: 0
+            down: 2
+            and_abs_diff_ge_10: 0
+          ph7.7:
+            fdr_lt_0.05: 6
+            lambda: 0.918
+            up: 4
+            down: 2
+            and_abs_diff_ge_10: 2
   without_pca_outliers:
     units: 22
     regions:
       gene_body:
-        genes_tested: 29796
+        genes_tested: 30688
         tests:
           ploidytriploid:
-            fdr_lt_0.05: 5
-            lambda: 0.961
-            up: 4
-            down: 1
-            and_abs_diff_ge_10: 2
-          ph7.7:
-            fdr_lt_0.05: 0
-            lambda: 0.936
-            up: 0
+            fdr_lt_0.05: 1
+            lambda: 0.893
+            up: 1
             down: 0
             and_abs_diff_ge_10: 0
+          ph7.7:
+            fdr_lt_0.05: 2
+            lambda: 0.843
+            up: 1
+            down: 1
+            and_abs_diff_ge_10: 0
       promoter:
-        genes_tested: 26168
+        genes_tested: 28179
         tests:
           ploidytriploid:
             fdr_lt_0.05: 3
-            lambda: 0.854
+            lambda: 0.893
             up: 0
             down: 3
-            and_abs_diff_ge_10: 1
+            and_abs_diff_ge_10: 0
           ph7.7:
             fdr_lt_0.05: 2
-            lambda: 0.856
-            up: 2
-            down: 0
+            lambda: 0.862
+            up: 1
+            down: 1
             and_abs_diff_ge_10: 1
     outliers:
     - SAMN17011243
@@ -106,32 +107,32 @@ jobs:
     units: 24
     regions:
       gene_body:
-        genes_tested: 29525
+        genes_tested: 30488
         tests:
           ploidytriploid:ph7.7:
-            fdr_lt_0.05: 7
-            lambda: 1.163
+            fdr_lt_0.05: 4
+            lambda: 1.122
       promoter:
-        genes_tested: 25537
+        genes_tested: 27661
         tests:
           ploidytriploid:ph7.7:
             fdr_lt_0.05: 2
-            lambda: 0.879
+            lambda: 0.941
   without_pca_outliers:
     units: 22
     regions:
       gene_body:
-        genes_tested: 29796
+        genes_tested: 30688
         tests:
           ploidytriploid:ph7.7:
-            fdr_lt_0.05: 6
-            lambda: 1.038
+            fdr_lt_0.05: 8
+            lambda: 1.007
       promoter:
-        genes_tested: 26168
+        genes_tested: 28179
         tests:
           ploidytriploid:ph7.7:
-            fdr_lt_0.05: 1
-            lambda: 0.866
+            fdr_lt_0.05: 2
+            lambda: 0.91
     outliers:
     - SAMN17011243
     - SAMN17011249

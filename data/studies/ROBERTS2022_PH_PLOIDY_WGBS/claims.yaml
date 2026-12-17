@@ -17,9 +17,9 @@ sources:
     tables; used only to make P1's claims precise (gene identities behind Table 4.1). NCBI Gene esummary used to
     resolve LOC gene IDs to product names.
 caveats:
-- 'These results come from run curious_mestorf, which aligned these non-directional (Zymo Pico Methyl-Seq) libraries
-  in directional mode and so used about half of the read pairs (30% mapping). Calls are unbiased but at half depth;
-  re-run with --non_directional (PR #61) and re-derive before treating the differential verdicts as final.'
+- Verdicts come from run voluminous_raman (2026-12-15), aligned with --non_directional as these Zymo Pico Methyl-Seq
+  libraries need (median mapping 58.9%). It replaces run curious_mestorf, which aligned them in directional mode
+  and used about half of the read pairs (29.9%).
 - The paper is a dissertation chapter; the authors' own DML tables (RobertsLab/project-oyster-oa) label the pH and
   ploidy sets the other way round from the chapter's text. The claims follow the chapter.
 claims:
