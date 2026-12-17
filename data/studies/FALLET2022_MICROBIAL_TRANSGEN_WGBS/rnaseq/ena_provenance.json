@@ -1,0 +1,83 @@
+{
+  "study_id": "FALLET2022_MICROBIAL_TRANSGEN_WGBS",
+  "bioproject": "PRJNA609264",
+  "date_generated": "2026-12-14",
+  "generated_by": "whale fetch-samplesheet (src/whale/ena.py)",
+  "queries": {
+    "run_report": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA609264&result=read_run&fields=run_accession%2Csample_accession%2Csample_alias%2Cexperiment_accession%2Cexperiment_title%2Clibrary_name%2Clibrary_strategy%2Clibrary_layout%2Clibrary_selection%2Cinstrument_model%2Cscientific_name%2Ctax_id%2Cread_count%2Cbase_count%2Cfastq_ftp%2Cfastq_md5%2Cfastq_bytes%2Csubmitted_ftp%2Csubmitted_md5%2Csubmitted_bytes%2Csubmitted_format&format=tsv",
+    "sample_xml": "https://www.ebi.ac.uk/ena/browser/api/xml/<sample_accessions>"
+  },
+  "condition_attributes": [
+    "isolation_source",
+    "generation",
+    "dev_stage"
+  ],
+  "library_strategies_kept": [
+    "RNA-Seq"
+  ],
+  "runs_by_strategy_in_project": {
+    "AMPLICON": 222,
+    "Bisulfite-Seq": 47,
+    "RNA-Seq": 119,
+    "WGS": 3
+  },
+  "n_runs": 119,
+  "n_libraries": 119,
+  "n_biosamples": 107,
+  "library_layouts": [
+    "PAIRED",
+    "SINGLE"
+  ],
+  "instrument_models": [
+    "Illumina HiSeq 4000"
+  ],
+  "group_sizes_runs": {
+    "Exposed_F1_Juvenile": 6,
+    "Exposed_F1_Larvae": 15,
+    "Exposed_F2_Juvenile": 30,
+    "Exposed_F2_Larvae": 9,
+    "UV_F1_Juvenile": 6,
+    "UV_F1_Larvae": 15,
+    "UV_F2_Juvenile": 29,
+    "UV_F2_Larvae": 9
+  },
+  "group_sizes_libraries": {
+    "Exposed_F1_Juvenile": 6,
+    "Exposed_F1_Larvae": 15,
+    "Exposed_F2_Juvenile": 30,
+    "Exposed_F2_Larvae": 9,
+    "UV_F1_Juvenile": 6,
+    "UV_F1_Larvae": 15,
+    "UV_F2_Juvenile": 29,
+    "UV_F2_Larvae": 9
+  },
+  "min_group_libraries": 6,
+  "total_fastq_bytes": 300870236045,
+  "fastq_sources": {
+    "fastq_ftp": 119,
+    "submitted_ftp": 0
+  },
+  "outputs": {
+    "data/studies/FALLET2022_MICROBIAL_TRANSGEN_WGBS/rnaseq/samplesheet.tsv": "154c9fd366d53e62994e61bd05f3a2b9a390493568550966a3b5eed385128124",
+    "data/studies/FALLET2022_MICROBIAL_TRANSGEN_WGBS/rnaseq/fastq_manifest.tsv": "ed52b1cb7e6fe574071bedf7ad646ec654063da7d7c81825dfeaf54eb3f75dd9"
+  },
+  "biosamples_with_several_libraries": {
+    "SAMN14239709": 2,
+    "SAMN14239710": 2,
+    "SAMN14239711": 2,
+    "SAMN14239712": 2,
+    "SAMN14239713": 2,
+    "SAMN14239714": 2,
+    "SAMN14239769": 2,
+    "SAMN14239770": 2,
+    "SAMN14239771": 2,
+    "SAMN14239772": 2,
+    "SAMN14239773": 2,
+    "SAMN14239774": 2
+  },
+  "runs_not_kept": {
+    "AMPLICON": 222,
+    "Bisulfite-Seq": 47,
+    "WGS": 3
+  }
+}
