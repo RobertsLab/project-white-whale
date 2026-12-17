@@ -180,6 +180,24 @@ with the reason, and the rest is built as usual.
   0.004 over 8,424 multi-isoform genes. The plain ρ (+0.11) comes from
   expression: more highly expressed genes show more of their isoforms.
 
+**FALLET2022** (four exposed-vs-UV sets, 35 methylation samples, noise
+measured within family):
+
+- **Level:** gene-body methylation and expression form a bell over 31,847
+  genes, peaking near 45% (ρ 0.39). Each of the 8 groups and each of the 35
+  samples is bell-shaped on its own. The peak is at 55% in larvae and 45–65% in
+  juveniles.
+- **Expression noise: supported.** Partial ρ is −0.40 over 21,109 genes.
+  - Juvenile groups: −0.33 to −0.35.
+  - Larval groups: −0.21 to +0.06. Each larval library is a pool of
+    10,000–20,000 larvae, which averages away most of the differences between
+    animals.
+  - Within each expression tertile: −0.16, −0.49 and −0.47.
+- **Isoform diversity: a weak negative association.** Partial ρ is −0.054 over
+  8,344 genes (p < 10⁻⁶). It is significant only because so many genes go
+  in. Each group's ρ is between −0.02 and +0.01, and the high-expression
+  tertile goes the other way (+0.03).
+
 **Caveats:**
 - The noise here is variation between replicate libraries, which are animals
   or pools. It is not cell-to-cell noise.
@@ -276,6 +294,40 @@ baseline change expression more?
   says the response is not driven by methylation changes at this time scale.
   It does not rule out a role of baseline methylation, which is what
   plasticity tests.
+
+**FALLET2022** (larvae raised for their first 10 days in seawater that had
+flowed past pathogen-free donor oysters, against UV-treated seawater. There are
+four sets, one per stage × generation, and each is joined to the DSS `exposure`
+job of the same stratum. In F2, treatment is confounded with lineage; see the
+registry's limitations.):
+
+| Set | DEGs (FDR < 0.05) | Gene-body DMGs | Both (expected) | Odds ratio (95% CI), p | Plasticity partial ρ |
+|---|---|---|---|---|---|
+| F1 larvae, Fa.32 (3 vs 3) | 5,369 of 20,274 | 0 | 0 (0) | no test | −0.18 |
+| F2 larvae, Fa.11 (3 vs 3) | 5,202 of 19,988 | 49 | 9 (12.8) | 0.64 (0.31–1.32), 0.26 | −0.23 |
+| F1 juveniles (6 vs 6) | 46 of 23,889 | 13 | 0 (0.02) | no test (see below), 1.0 | −0.29 |
+| F2 juveniles (6 vs 6) | 545 of 25,714 | 114 | 6 (2.4) | 2.6 (1.1–5.9), 0.035 | −0.26 |
+
+- **Co-change: enriched only in F2 juveniles.** There, 6 of 114 changed gene bodies are
+  differentially expressed, against 2.4 expected. Four of the six lose
+  methylation and lose expression. Promoters show no enrichment in any set.
+  Over all genes, the two Wald statistics barely rank together (ρ ≤ 0.02).
+- **Zero cells:** when no gene is in both sets and almost none are expected
+  (F1 juveniles: 0 against 0.02), adding 0.5 to every cell gives a large odds
+  ratio with a wide interval (19, 1.1–330). It means there is too little data
+  to test, not enrichment; Fisher's p is 1.
+- **Plasticity: supported in all four sets.**
+  - With replicate noise also held constant: −0.17 to −0.25.
+  - Shrunken |log2FC|: −0.13 to −0.19.
+  - Each set holds within each expression tertile, most weakly in the low
+    tertile (−0.06 to −0.17).
+- **The larval sets change a quarter of all genes.** Each is one family, three
+  pools per treatment and one exposure system per treatment. The contrast
+  carries any tank or system effect, as well as the exposure, so their DEG
+  counts are an upper bound on the exposure's effect.
+- **Libraries:** each day-10 larval pool was sequenced as two libraries. In
+  F2, one library of every pool maps at 31–45% and the other at 66–69%. They
+  are summed per pool, so every pool, UV or exposed, gets one of each.
 
 ## Outputs (`site/atlas/data/`, built in CI, not committed)
 
