@@ -1,0 +1,281 @@
+study_id: FALLET2022_MICROBIAL_TRANSGEN_WGBS
+sources:
+  - id: P1
+    citation: "Fallet M, Montagnani C, Petton B, Dantan L, de Lorgeril J, Comarmond S, Chaparro C, Toulza E, Boitard S, Escoubas J-M, Vergnes A, Le Grand J, Bulla I, Gueguen Y, Vidal-Dupiol J, Grunau C, Mitta G, Cosseau C (2022). Early life microbial exposures shape the Crassostrea gigas immune system for lifelong and intergenerational disease protection. Microbiome 10:85."
+    doi: "10.1186/s40168-022-01280-5"
+    read: >
+      Full text (Europe PMC XML of PMC9167547, all sections incl. Methods, Results, Table 1,
+      figure legends). Additional file 1 (methods docx: genitor table, WGBS pipeline, DMRseq
+      parameters), Additional file 3 (supplementary results docx: Table 4 DMR counts, legends and
+      images of Figs. 5-8, incl. the methylation PCA, the global-level boxplot and the immune-gene
+      heatmap), Additional file 9 (DMR/DMG/DMP tables, xlsx; DMG and DMP counts and gene
+      directions below were tallied from it) and Additional file 11 (heritability bootstrap, xlsx).
+      Not read: Additional files 2, 4-8, 10, the video abstract, and the github.com/IHPE/DMRseq_wrapper code.
+      Note: the paper describes a single family (Fa.32); the registry notes the published DMR counts
+      match the first author's thesis figures for Fa.11, so every DMR/DMG/DMP claim below carries a
+      family ambiguity. The paper also does not say which family the global-level and PCA samples are
+      (three replicates per group are shown).
+caveats:
+- 'Claims were extracted from the paper by an agent that did not see these results. C1-C4 (global level as a share of
+  all cytosines) were then classed not_testable, because that measure has a different denominator from ours.'
+- 'The paper describes one family (Fa.32), but its DMR counts match the first author''s thesis figures for Fa.11.
+  Our exposure jobs pool both families (Fa.11 and Fa.32) with family as a block, so the DMR, DMG and gene claims
+  are compared with a broader contrast than the paper''s.'
+- 'The paper calls DMRs with DMRseq at region p < 0.05, and a DMG is any gene a DMR overlaps; ours are per-gene DSS
+  tests at FDR < 0.05. Counts are compared by size only, and only DMG counts are gene against gene.'
+claims:
+  # ---------------- global level ----------------
+  - id: C1
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "Global methylation in F1 larvae (day 10) is about 1.77%, expressed as methylated CpG relative to all cytosines (Bismark, three pooled replicates per group); the denominator differs from a pooled-CpG percentage, so the absolute value is likely not directly comparable. Family ambiguous (Fa.32 per paper)."
+    kind: not_testable
+    check: {reason: other_data, note: "The paper divides methylated CpG by all cytosines, about 2%; our level is the methylated share of CpG calls. The two are different measures, so the value cannot be compared (classed when the claims were committed, from the definition alone). The stage difference this level supports is tested in C5 and C6."}
+  - id: C2
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "Global methylation in F1 juveniles (day 120, pre-challenge) is about 1.58%, methylated CpG relative to all cytosines; same comparability caveat as C1."
+    kind: not_testable
+    check: {reason: other_data, note: "The paper divides methylated CpG by all cytosines, about 2%; our level is the methylated share of CpG calls. The two are different measures, so the value cannot be compared (classed when the claims were committed, from the definition alone). The stage difference this level supports is tested in C5 and C6."}
+  - id: C3
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "Global methylation in F2 larvae (day 10) is about 1.82%, methylated CpG relative to all cytosines; same comparability caveat as C1."
+    kind: not_testable
+    check: {reason: other_data, note: "The paper divides methylated CpG by all cytosines, about 2%; our level is the methylated share of CpG calls. The two are different measures, so the value cannot be compared (classed when the claims were committed, from the definition alone). The stage difference this level supports is tested in C5 and C6."}
+  - id: C4
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "Global methylation in F2 juveniles (day 120, pre-challenge) is about 1.56%, methylated CpG relative to all cytosines; same comparability caveat as C1."
+    kind: not_testable
+    check: {reason: other_data, note: "The paper divides methylated CpG by all cytosines, about 2%; our level is the methylated share of CpG calls. The two are different measures, so the value cannot be compared (classed when the claims were committed, from the definition alone). The stage difference this level supports is tested in C5 and C6."}
+  # ---------------- group differences ----------------
+  - id: C5
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "In F1, global methylation falls from larvae to juveniles (1.77% to 1.58%, about 0.19 points; Wilcoxon p < 0.01)."
+    kind: group_difference
+    check: {factor: dev_stage, higher: Larvae, lower: Juvenile, difference_pct: 0.19, stratum: {generation: F1}}
+  - id: C6
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "In F2, global methylation falls from larvae to juveniles (1.82% to 1.56%, about 0.26 points; Wilcoxon p < 0.01)."
+    kind: group_difference
+    check: {factor: dev_stage, higher: Larvae, lower: Juvenile, difference_pct: 0.26, stratum: {generation: F2}}
+  - id: C7
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "In F1 larvae, exposed oysters trend toward higher global methylation than UV controls (medians about 1.78% vs 1.75% read from the boxplot); the paper reports this exposure difference as not significant (Wilcoxon), i.e. a trend only."
+    kind: group_difference
+    check: {factor: isolation_source, higher: Exposed, lower: UV, difference_pct: 0.03, stratum: {dev_stage: Larvae, generation: F1}}
+  - id: C8
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "In F1 juveniles, exposed oysters trend toward lower global methylation than UV controls (medians about 1.56% vs 1.60% from the boxplot); not significant per the paper (trend only)."
+    kind: group_difference
+    check: {factor: isolation_source, higher: UV, lower: Exposed, difference_pct: 0.04, stratum: {dev_stage: Juvenile, generation: F1}}
+  - id: C9
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 6"
+    statement: "In F2 larvae, offspring of exposed oysters trend toward lower global methylation than offspring of controls (medians about 1.75% vs 1.89% from the boxplot, with a wide control spread); not significant per the paper (trend only). F2 juveniles show no difference (about 1.56% in both)."
+    kind: group_difference
+    check: {factor: isolation_source, higher: UV, lower: Exposed, difference_pct: 0.14, stratum: {dev_stage: Larvae, generation: F2}}
+  # ---------------- clustering ----------------
+  - id: C10
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 5"
+    statement: "In a PCA of 50,000 randomly picked methylated CpGs per sample, samples separate by developmental stage (day 10 vs day 120) along the first axis (8.3% of variance)."
+    kind: clustering
+    check: {factor: dev_stage, component: PC1, statement: "Larvae and Juvenile samples separate along PC1"}
+  - id: C11
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 5"
+    statement: "The same PCA shows no grouping of samples by exposure (exposed vs control) within either stage."
+    kind: clustering
+    check: {factor: isolation_source, component: null, statement: "Exposed and UV samples do not separate on any leading PC; stage dominates"}
+  # ---------------- DM counts (DMRs, paper's stated numbers) ----------------
+  - id: C12
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Table 4; Additional file 9"
+    statement: "Exposed vs control F1 larvae (day 10): 4325 DMRs (DMRseq, region p < 0.05, not FDR). The paper presents this as Fa.32, but the count matches the thesis figure for Fa.11 (Fa.32 thesis count 3407), so the family is uncertain."
+    kind: dm_count
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Larvae, generation: F1}, n: 4325, unit: DMRs, method: "DMRseq (blocksize=TRUE, minNumRegion=3, deltaMax=0.25, bpSpan=1000, minInSpan=10, maxGapSmooth=2500, smooth=TRUE), region p < 0.05; Bismark on C. gigas v9"}
+  - id: C13
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Table 4"
+    statement: "Exposed vs control F1 juveniles (day 120): 4985 DMRs (DMRseq, p < 0.05). Family uncertain (matches thesis Fa.11; thesis Fa.32 = 4131)."
+    kind: dm_count
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Juvenile, generation: F1}, n: 4985, unit: DMRs, method: "DMRseq, region p < 0.05 (parameters as C12)"}
+  - id: C14
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Table 4"
+    statement: "Offspring of exposed vs offspring of control, F2 larvae (day 10): 5531 DMRs (DMRseq, p < 0.05). Family uncertain (matches thesis Fa.11; thesis Fa.32 = 4049)."
+    kind: dm_count
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Larvae, generation: F2}, n: 5531, unit: DMRs, method: "DMRseq, region p < 0.05 (parameters as C12)"}
+  - id: C15
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Table 4"
+    statement: "Offspring of exposed vs offspring of control, F2 juveniles (day 120): 5207 DMRs (DMRseq, p < 0.05). Family uncertain (matches thesis Fa.11; thesis Fa.32 = 6781)."
+    kind: dm_count
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Juvenile, generation: F2}, n: 5207, unit: DMRs, method: "DMRseq, region p < 0.05 (parameters as C12)"}
+  # ---------------- DM counts (DMGs, tallied from Additional file 9) ----------------
+  - id: C16
+    source: P1
+    where: "Additional file 9, sheet F1_Day10_DMGs (count not stated in the text; tallied by us)"
+    statement: "F1 larvae, exposed vs control: 1959 distinct genes (v9 CGI ids) overlap a DMR in the gene body (2196 DMR-gene rows); 535 genes have a DMR in the promoter (2 kb upstream of the TSS). Of the 1959 gene-body DMGs, 1069 are hyper only, 768 hypo only, 122 mixed. Family uncertain as in C12."
+    kind: dm_count
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Larvae, generation: F1}, n: 1959, unit: DMGs, method: "genes (C. gigas v9 annotation) overlapping a DMRseq DMR with region p < 0.05; not a per-gene test"}
+  - id: C17
+    source: P1
+    where: "Additional file 9, sheet F1_Day120_DMGs (tallied)"
+    statement: "F1 juveniles, exposed vs control: 2083 distinct gene-body DMGs (813 hyper only, 1166 hypo only, 104 mixed); 647 promoter DMPs. Family uncertain."
+    kind: dm_count
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Juvenile, generation: F1}, n: 2083, unit: DMGs, method: "genes overlapping a DMRseq DMR (p < 0.05), v9 annotation"}
+  - id: C18
+    source: P1
+    where: "Additional file 9, sheet F2_Day10_DMGs (tallied)"
+    statement: "F2 larvae, offspring of exposed vs control: 2474 distinct gene-body DMGs (596 hyper only, 1762 hypo only, 116 mixed); 753 promoter DMPs. Family uncertain."
+    kind: dm_count
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Larvae, generation: F2}, n: 2474, unit: DMGs, method: "genes overlapping a DMRseq DMR (p < 0.05), v9 annotation"}
+  - id: C19
+    source: P1
+    where: "Additional file 9, sheet F2_Day120_DMGs (tallied)"
+    statement: "F2 juveniles, offspring of exposed vs control: 2189 distinct gene-body DMGs (1025 hyper only, 1051 hypo only, 113 mixed); 777 promoter DMPs. Family uncertain."
+    kind: dm_count
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Juvenile, generation: F2}, n: 2189, unit: DMGs, method: "genes overlapping a DMRseq DMR (p < 0.05), v9 annotation"}
+  # ---------------- DM direction ----------------
+  - id: C20
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Table 4"
+    statement: "In F1 larvae most exposure DMRs are hyper-methylated in exposed oysters (2482 of 4325, 57.4%); family uncertain."
+    kind: dm_direction
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Larvae, generation: F1}, direction: hyper, share_pct: 57.4}
+  - id: C21
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Table 4"
+    statement: "In F1 juveniles most exposure DMRs are hypo-methylated in exposed oysters (2945 of 4985, 59.1%); family uncertain."
+    kind: dm_direction
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Juvenile, generation: F1}, direction: hypo, share_pct: 59.1}
+  - id: C22
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Table 4"
+    statement: "In F2 larvae most DMRs are hypo-methylated in offspring of exposed oysters (4301 of 5531, 77.8%); F2 juveniles are near balanced (51.0% hypo, no direction claimed). Family uncertain."
+    kind: dm_direction
+    check: {factor: isolation_source, level: Exposed, stratum: {dev_stage: Larvae, generation: F2}, direction: hypo, share_pct: 77.8}
+  # ---------------- DM genes (immune genes highlighted in Additional file 3 Fig. 7) ----------------
+  - id: C23
+    source: P1
+    where: "Results, DNA methylation section; Additional file 3 Fig. 7; directions/regions from Additional file 9"
+    statement: "Immune-related genes highlighted as DMGs in F1 larvae (exposed vs control), including IRF2, an ADAR-like deaminase, ZC3H11A and an argonaute-2; directions from the DMR beta values. Family uncertain; v9 CGI ids."
+    kind: dm_genes
+    check:
+      factor: isolation_source
+      level: Exposed
+      stratum: {dev_stage: Larvae, generation: F1}
+      genes:
+        - {name: "interferon regulatory factor 2", published_id: CGI_10005133, direction: hyper, region: gene_body}
+        - {name: "double-stranded RNA-specific adenosine deaminase-like", published_id: CGI_10005182, direction: hyper, region: gene_body}
+        - {name: "zinc finger CCCH domain-containing 11A-like", published_id: CGI_10027597, direction: hyper, region: promoter}
+        - {name: "argonaute-2 isoform X1", published_id: CGI_10020511, direction: hypo, region: gene_body}
+  - id: C24
+    source: P1
+    where: "Additional file 3 Fig. 7; Additional file 9"
+    statement: "Immune-related DMGs highlighted in F1 juveniles (exposed vs control) include STAT5 and STAT5B, cyclic GMP-AMP synthase (cGAS), Piwi1 and ZC3H13. Family uncertain."
+    kind: dm_genes
+    check:
+      factor: isolation_source
+      level: Exposed
+      stratum: {dev_stage: Juvenile, generation: F1}
+      genes:
+        - {name: "signal transducer and activator of transcription 5 (isoform X5)", published_id: CGI_10005003, direction: hypo, region: gene_body}
+        - {name: "signal transducer and activator of transcription 5B-like", published_id: CGI_10028719, direction: hypo, region: gene_body}
+        - {name: "cyclic GMP-AMP synthase, partial", published_id: CGI_10019645, direction: hypo, region: gene_body}
+        - {name: "Piwi 1", published_id: CGI_10027909, direction: hyper, region: gene_body}
+        - {name: "zinc finger CCCH domain-containing 13-like", published_id: CGI_10008570, direction: null, region: gene_body}
+        - {name: "nucleolar RNA helicase 2-like", published_id: CGI_10021169, direction: hypo, region: gene_body}
+  - id: C25
+    source: P1
+    where: "Additional file 3 Fig. 7; Additional file 9"
+    statement: "Immune-related DMGs highlighted in F2 larvae (offspring of exposed vs control) include SOCS2, SOCS6, argonaute-2 genes, SIDT1, RAD50 and LRRC74A. Family uncertain."
+    kind: dm_genes
+    check:
+      factor: isolation_source
+      level: Exposed
+      stratum: {dev_stage: Larvae, generation: F2}
+      genes:
+        - {name: "suppressor of cytokine signaling 2-like", published_id: CGI_10019528, direction: hypo, region: promoter}
+        - {name: "suppressor of cytokine signaling 6", published_id: CGI_10026308, direction: hypo, region: gene_body}
+        - {name: "argonaute-2 isoform X1", published_id: CGI_10020511, direction: hypo, region: promoter}
+        - {name: "argonaute-2-like isoform X1", published_id: CGI_10008155, direction: hyper, region: gene_body}
+        - {name: "SID1 transmembrane family member 1", published_id: CGI_10028931, direction: null, region: gene_body}
+        - {name: "DNA repair protein RAD50-like", published_id: CGI_10023761, direction: hyper, region: gene_body}
+        - {name: "leucine-rich repeat-containing 74A", published_id: CGI_10010170, direction: hypo, region: gene_body}
+        - {name: "nucleolar RNA helicase 2-like", published_id: CGI_10021169, direction: hyper, region: gene_body}
+        - {name: "zinc finger CCHC domain-containing 3", published_id: CGI_10008713, direction: hypo, region: gene_body}
+  - id: C26
+    source: P1
+    where: "Additional file 3 Fig. 7; Additional file 9"
+    statement: "Immune-related DMGs highlighted in F2 juveniles (offspring of exposed vs control) include STAT5B, a STAT, a SOCS, ZC3H15, argonaute-2 and integrin beta-PS. Family uncertain."
+    kind: dm_genes
+    check:
+      factor: isolation_source
+      level: Exposed
+      stratum: {dev_stage: Juvenile, generation: F2}
+      genes:
+        - {name: "signal transducer and activator of transcription 5B-like", published_id: CGI_10028719, direction: hyper, region: promoter}
+        - {name: "signal transducer and activator of transcription C-like isoform X1", published_id: CGI_10018867, direction: hypo, region: gene_body}
+        - {name: "suppressor of cytokine signaling, partial", published_id: CGI_10010090, direction: hypo, region: gene_body}
+        - {name: "zinc finger CCCH domain-containing 15", published_id: CGI_10017018, direction: hypo, region: promoter}
+        - {name: "argonaute-2 isoform X1", published_id: CGI_10020511, direction: hypo, region: promoter}
+        - {name: "integrin beta-PS-like", published_id: CGI_10009281, direction: hyper, region: gene_body}
+        - {name: "zinc finger CCHC domain-containing 3", published_id: CGI_10008713, direction: hyper, region: gene_body}
+  # ---------------- not testable: methylation ----------------
+  - id: C27
+    source: P1
+    where: "Results, DNA methylation section; Table 1; Fig. 8; Additional file 11"
+    statement: "Exposure DMRs overlap between F1 and F2 more than expected by chance (larvae: 48 hyper and 120 hypo shared vs about 7 and 18 expected; juveniles: 147 hyper and 252 hypo shared vs about 15 and 28 expected; 5000 bedtools shuffles), which the paper reads as intergenerational inheritance of methylation marks."
+    kind: not_testable
+    check: {reason: needs_coordinates, note: "Needs DMR coordinates in both generations and a region-overlap permutation; a gene-level analogue (overlap of F1 and F2 DMG lists within a stage) could be computed but is not the paper's test."}
+  - id: C28
+    source: P1
+    where: "Results, DNA methylation section"
+    statement: "Methylation is mostly in the CpG context with a mosaic pattern."
+    kind: not_testable
+    check: {reason: not_quantitative, note: "No numbers given; per-library non-CpG levels from our pipeline could qualitatively check the CpG-dominance part."}
+  - id: C29
+    source: P1
+    where: "Results, DNA methylation section; Additional file 10"
+    statement: "DMGs are enriched (RBGOA) for general cellular process, metabolism, response to environmental stimulus, signal transduction, translation/protein processing and development, similar to functions altered in the transcriptome; immune functions were not enriched, but 128 DMGs are immune-related genes."
+    kind: not_testable
+    check: {reason: other_data, note: "Needs GO / immune annotation on v9 genes and the paper's binary RBGOA; not part of our outputs."}
+  - id: C30
+    source: P1
+    where: "Results, DNA methylation section; Discussion; Additional file 3 Fig. 8"
+    statement: "Methylation changes show no canonical association with expression: in F2 larvae, hyper and hypo DMGs/DMPs among the 6029 DEGs split between induced and repressed genes in the same proportion as all DEGs (about 45/55)."
+    kind: not_testable
+    check: {reason: needs_rnaseq, note: "Requires the paired RNA-seq DEGs."}
+  # ---------------- not testable: abstract-level non-methylation findings ----------------
+  - id: C31
+    source: P1
+    where: "Abstract; Results (survival); Fig. 5"
+    statement: "Larval microbial exposure improves survival in a POMS challenge in the exposed generation (66.3% vs 57.4%) and the next (31.4% vs 18.4%), with lower OsHV-1 load."
+    kind: not_testable
+    check: {reason: other_data, note: "Phenotype/infection data, not methylation."}
+  - id: C32
+    source: P1
+    where: "Abstract; Results (transcriptome); Fig. 7"
+    statement: "Exposure reprograms immune gene expression in both generations (e.g. 1100 and 6029 DEGs in F1 and F2 day-10 larvae; immune functions enriched in juveniles at disease onset)."
+    kind: not_testable
+    check: {reason: needs_rnaseq, note: "RNA-seq result."}
+  - id: C33
+    source: P1
+    where: "Abstract; Results (microbiota); Fig. 3"
+    statement: "Exposure shifts the oyster bacterial microbiota durably, through the juvenile stage and into the unexposed F2."
+    kind: not_testable
+    check: {reason: other_data, note: "16S barcoding."}
+  - id: C34
+    source: P1
+    where: "Abstract; Results (genetics); Fig. 6"
+    statement: "Pooled WGS shows no genetic selection between exposed and control lineages (no excess of low FLK p-values, no SNP at FDR < 0.05), so the protection is not explained by genetic selection."
+    kind: not_testable
+    check: {reason: other_data, note: "Whole-genome resequencing data."}
