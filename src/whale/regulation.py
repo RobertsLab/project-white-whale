@@ -448,10 +448,16 @@ def cochange(meth_diff: np.ndarray, meth_fdr: np.ndarray, meth_stat: np.ndarray,
                   "hypo_up": int((both & ~hyper & up).sum()), "hypo_down": int((both & ~hyper & ~up).sum())}
     rho = spearman(meth_stat[ok], rna_stat[ok])
     verdict = ("enriched" if log_or > 0 else "depleted") if p < ALPHA else "no enrichment"
+    expected = float(dm.sum() * de.sum() / ok.sum())
+    # With no overlap and under one gene expected, the 0.5 added to every cell sets the odds
+    # ratio (e.g. 19, 95% CI 1.1-330, for 0 of 13 against 0.02 expected): report none.
+    estimable = a + b > 0 and a + c > 0 and not (a == 0 and expected < 1)
+    est = {"odds_ratio": round(math.exp(log_or), 3), "log_or": round(log_or, 4), "log_or_se": round(se, 4),
+           "ci": [round(math.exp(log_or - 1.96 * se), 3), round(math.exp(log_or + 1.96 * se), 3)]} \
+        if estimable else {"odds_ratio": None, "log_or": None, "log_or_se": None, "ci": None,
+                           "odds_ratio_note": "no overlap and under 1 expected: too little to estimate"}
     return {"genes": int(ok.sum()), "dm": int(dm.sum()), "de": int(de.sum()), "table": [[a, b], [c, d]],
-            "expected_both": round(float(dm.sum() * de.sum() / ok.sum()), 2),
-            "odds_ratio": round(math.exp(log_or), 3), "log_or": round(log_or, 4), "log_or_se": round(se, 4),
-            "ci": [round(math.exp(log_or - 1.96 * se), 3), round(math.exp(log_or + 1.96 * se), 3)],
+            "expected_both": round(expected, 2), **est,
             "p": float(f"{p:.3g}"), "verdict": verdict, "directions": directions,
             "rank_rho": None if rho is None else round(rho, 3),
             "rank_p": None if rho is None else float(f"{fisher_p(rho, int(ok.sum())):.3g}")}
@@ -662,14 +668,15 @@ def changes(d: Path, genes: list[str], baselines: dict[str, dict[str, np.ndarray
 
 def pooled_cochange(studies: list[dict]) -> dict:
     """Random-effects odds ratio of DMG-DEG overlap across studies, per region, once at least
-    MIN_POOL_STUDIES studies have a co-change table (one contrast per study: its first)."""
+    MIN_POOL_STUDIES studies have a co-change table with an odds ratio (one contrast per study:
+    its first such)."""
     out = {}
     for region in CLASSES:
         rows = []
         for s in studies:
             for c in (s.get("change") or {}).get("contrasts") or []:
                 t = (c.get("cochange") or {}).get(region)
-                if t and "log_or" in t:
+                if t and t.get("log_or") is not None:
                     rows.append((s["study_id"], c["contrast_id"], t["log_or"], t["log_or_se"]))
                     break
         if len(rows) >= MIN_POOL_STUDIES:
@@ -915,8 +922,10 @@ def headline(studies: list[dict]) -> list[str]:
             gb = (c.get("cochange") or {}).get("gene_body")
             if gb and "odds_ratio" in gb:
                 out.append(f"{s['study_id']} {c['contrast_id']}: {gb['table'][0][0]} of {gb['dm']} differentially "
-                           f"methylated genes are differentially expressed (odds ratio {gb['odds_ratio']}, "
-                           f"p {gb['p']}; {gb['verdict']})")
+                           f"methylated genes are differentially expressed ("
+                           + (f"odds ratio {gb['odds_ratio']}" if gb["odds_ratio"] is not None
+                              else f"{gb['expected_both']} expected, no odds ratio")
+                           + f", p {gb['p']}; {gb['verdict']})")
             pl = c.get("plasticity")
             if pl and pl.get("partial_rho") is not None:
                 out.append(f"{s['study_id']} {c['contrast_id']}: |log2FC| vs baseline gene-body methylation at equal "

@@ -37,6 +37,7 @@ from whale.regulation import (
     opportunity_test,
     partial_spearman,
     plasticity_test,
+    pooled_cochange,
     random_effects,
     two_lines,
     write,
@@ -366,6 +367,35 @@ def test_cochange_finds_enrichment_and_directions():
     assert t["directions"] == {"hyper_up": 0, "hyper_down": 30, "hypo_up": 0, "hypo_down": 0}
     none = cochange(mdiff, np.full(n, 0.9), mdiff, lfc, rfdr, lfc)
     assert none["dm"] == 0 and none["verdict"] == "no enrichment"
+    assert none["odds_ratio"] is None and none["ci"] is None and none["log_or"] is None
+
+
+def test_cochange_gives_no_odds_ratio_for_an_empty_overlap_with_under_one_expected():
+    # FALLET2022 F1 juveniles: 0 of 13 DMGs among 45 DEGs in 23,768 genes, 0.02 expected.
+    # Adding 0.5 to each cell would give an odds ratio of 19 with a 95% CI of 1.1-330.
+    n = 23768
+    mfdr, rfdr = np.full(n, 0.9), np.full(n, 0.9)
+    mfdr[:13], rfdr[13:58] = 0.01, 0.01
+    x = np.zeros(n)
+    t = cochange(x, mfdr, x, x, rfdr, x)
+    assert t["table"] == [[0, 13], [45, n - 58]] and t["expected_both"] == 0.02
+    assert t["odds_ratio"] is None and t["ci"] is None and t["odds_ratio_note"]
+    assert t["p"] == 1.0 and t["verdict"] == "no enrichment"
+    # an empty overlap where several are expected is still estimated (a depletion)
+    mfdr, rfdr = np.full(n, 0.9), np.full(n, 0.9)
+    mfdr[:400], rfdr[400:1400] = 0.01, 0.01
+    d = cochange(x, mfdr, x, x, rfdr, x)
+    assert d["table"][0][0] == 0 and d["expected_both"] > 1 and d["odds_ratio"] < 0.1
+
+
+def test_pooled_cochange_skips_tables_without_an_odds_ratio():
+    def study(sid, log_or):
+        t = {"log_or": log_or, "log_or_se": None if log_or is None else 0.3}
+        return {"study_id": sid, "change": {"contrasts": [{"contrast_id": "c", "cochange": {"gene_body": t, "promoter": t}}]}}
+    out = pooled_cochange([study("A", 0.5), study("B", 0.4), study("C", None)])
+    assert out["gene_body"]["studies"] == 2 and "reason" in out["gene_body"]
+    out = pooled_cochange([study("A", 0.5), study("B", 0.4), study("C", None), study("D", 0.6)])
+    assert out["gene_body"]["studies"] == 3
 
 
 def test_plasticity_test_supports_larger_change_in_less_methylated_genes():

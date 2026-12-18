@@ -250,7 +250,7 @@ function change(st, data) {
         const d = t.directions;
         const dirs = t.table[0][0] ? `hyper+up ${d.hyper_up} · hyper+down ${d.hyper_down} · hypo+up ${d.hypo_up} · hypo+down ${d.hypo_down}` : "–";
         return `<tr><td>${esc(region.replace("_", " "))}</td><td class="num">${fmt(t.genes)}</td><td class="num">${fmt(t.dm)}</td><td class="num">${fmt(t.de)}</td>
-          <td class="num">${fmt(t.table[0][0])} (${num(t.expected_both, 1)})</td><td class="num">${num(t.odds_ratio, 2)} (${num(t.ci[0], 2)}–${num(t.ci[1], 2)})</td>
+          <td class="num">${fmt(t.table[0][0])} (${num(t.expected_both, 1)})</td><td class="num">${t.ci ? `${num(t.odds_ratio, 2)} (${num(t.ci[0], 2)}–${num(t.ci[1], 2)})` : `<span title="${esc(t.odds_ratio_note || "")}">–</span>`}</td>
           <td class="num">${pfmt(t.p)}</td><td>${dirs}</td><td class="num">${num(t.rank_rho, 3)} (p ${pfmt(t.rank_p)})</td><td>${esc(t.verdict)}</td></tr>`;
       }).join("");
       const pooled = Object.entries(data.cochange_pooled || {}).map(([region, r]) => r.odds_ratio != null

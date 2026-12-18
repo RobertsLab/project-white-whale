@@ -243,12 +243,18 @@ each side:
   the overlap, the overlap expected by chance, the odds ratio with its 95%
   interval (0.5 added to every cell when one is zero), and Fisher's exact
   p-value. "Enriched" means significantly more overlap than chance.
+- **No odds ratio** when either set is empty, or when no gene is in both and
+  fewer than one is expected. There the 0.5 added to each cell, not the data,
+  sets the odds ratio: FALLET2022's F1 juveniles (0 of 13 against 0.02
+  expected) would get 19 with an interval of 1.1–330 and p = 1. The page shows
+  "–", and Fisher's p and the verdict are still reported.
 - **Directions** of the genes in both sets: hyper + up, hyper + down, hypo + up,
   hypo + down.
 - **Rank ρ** of the two Wald statistics over every gene, with no significance
   cut on either side.
 - **Across studies:** a DerSimonian-Laird random-effects odds ratio with I², per
-  region, once at least 3 studies have a co-change table.
+  region, once at least 3 studies have a co-change table with an odds ratio
+  (each study's first such contrast).
 
 **Plasticity (analysis 5).** Do genes with less gene-body methylation at
 baseline change expression more?
@@ -272,11 +278,11 @@ baseline change expression more?
 - **Expression:** 488 of 23,421 genes differ (320 up, 168 down). The strongest
   are heat-shock genes: HSP68 copies at log2FC ≈ 8, and BAG3.
 - **Co-change: none.** None of the 38 differentially methylated genes (gene
-  body) is differentially expressed, against 0.8 expected by chance (odds ratio
-  0.61, 95% interval 0.04–10, p = 1). Promoters: 0 of 30, against 0.6
+  body) is differentially expressed, against 0.8 expected by chance (p = 1;
+  too few expected for an odds ratio). Promoters: 0 of 30, against 0.6
   expected. The two statistics barely rank together over all genes (ρ 0.017
   for gene bodies, 0.008 for promoters). With only 53 genes changing
-  methylation in 6 h, the test has little power. The interval is wide.
+  methylation in 6 h, the test has little power.
 - **Plasticity: supported.** Partial ρ is −0.23 over 18,658 genes.
   - With replicate noise also held constant: −0.17.
   - Shrunken |log2FC|: −0.10.
@@ -303,19 +309,15 @@ registry's limitations.):
 
 | Set | DEGs (FDR < 0.05) | Gene-body DMGs | Both (expected) | Odds ratio (95% CI), p | Plasticity partial ρ |
 |---|---|---|---|---|---|
-| F1 larvae, Fa.32 (3 vs 3) | 5,369 of 20,274 | 0 | 0 (0) | no test | −0.18 |
+| F1 larvae, Fa.32 (3 vs 3) | 5,369 of 20,274 | 0 | 0 (0) | none (no DMGs) | −0.18 |
 | F2 larvae, Fa.11 (3 vs 3) | 5,202 of 19,988 | 49 | 9 (12.8) | 0.64 (0.31–1.32), 0.26 | −0.23 |
-| F1 juveniles (6 vs 6) | 46 of 23,889 | 13 | 0 (0.02) | no test (see below), 1.0 | −0.29 |
+| F1 juveniles (6 vs 6) | 46 of 23,889 | 13 | 0 (0.02) | none (0.02 expected), 1.0 | −0.29 |
 | F2 juveniles (6 vs 6) | 545 of 25,714 | 114 | 6 (2.4) | 2.6 (1.1–5.9), 0.035 | −0.26 |
 
 - **Co-change: enriched only in F2 juveniles.** There, 6 of 114 changed gene bodies are
   differentially expressed, against 2.4 expected. Four of the six lose
   methylation and lose expression. Promoters show no enrichment in any set.
   Over all genes, the two Wald statistics barely rank together (ρ ≤ 0.02).
-- **Zero cells:** when no gene is in both sets and almost none are expected
-  (F1 juveniles: 0 against 0.02), adding 0.5 to every cell gives a large odds
-  ratio with a wide interval (19, 1.1–330). It means there is too little data
-  to test, not enrichment; Fisher's p is 1.
 - **Plasticity: supported in all four sets.**
   - With replicate noise also held constant: −0.17 to −0.25.
   - Shrunken |log2FC|: −0.13 to −0.19.
