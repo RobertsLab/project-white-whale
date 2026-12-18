@@ -10,53 +10,85 @@ aree_study_id: null
 
 accessions:
   bioproject: "PRJNA684407"
-  sra: null
+  sra: "SRR24489017-SRR24489034"
   ena: null
   geo: null
-  doi: null
-  pmid: null
-  other: null
+  doi: "10.1007/s10126-021-10083-y"
+  pmid: "35041105"
+  other: "18 BioSamples, one per animal (SAMN17057159-SAMN17057176); runs first public 2021-11-05"
 
-citation: null
+citation: "Sun D, Yu H, Li Q (2022). Genome-Wide Differential DNA Methylomes Provide Insights into the Infertility of Triploid Oysters. Marine Biotechnology 24:18-31."
 species: "Magallana gigas"
-population: null
+population: "Ocean University of China (Qingdao) diploid and triploid oysters; BioSamples give isolation source 'Natural sea area', China, collected 2018-07-15. How the triploids were produced is not in the deposit or the abstract."
 original_assembly: null
 
-chemistry: null          # assay_chemistry.yaml: wgbs | emseq | pbat | rrbs | medip | mbd
-library_layout: null     # paired | single | mixed
-platform: null
+chemistry: wgbs
+library_layout: paired
+platform: "Illumina HiSeq 2500, paired-end; 51-68 M read pairs per library."
 
 samples:
-  n_runs: null
-  n_libraries: null
-  sample_unit: null      # sample_unit.yaml
+  n_runs: 18
+  n_libraries: 18
+  sample_unit: individual
   pool_size: null
-  tissues: []            # tissue.yaml
-  life_stages: []        # life_stage.yaml
-  sexes_recorded: null
-  ploidy: []
+  tissues: [gonad]
+  life_stages: [adult]
+  sexes_recorded: true
+  ploidy: [diploid, triploid]
 
 paired_rnaseq:
-  relationship: unknown  # rnaseq_relationship.yaml
-  bioproject: null
-  notes: null
+  relationship: same_design
+  bioproject: "PRJNA690125"
+  notes: "PRJNA690125 holds 18 paired-end RNA-seq runs (SRR13374872-SRR13374889) with the same 18 sample codes (F2n-1 ... HPM3n-3 against the WGBS's F-2n-1 ... HPM-3n-3), but different BioSamples (SAMN17244836-SAMN17244853). The abstract correlates expression with gene-body methylation, which suggests the same gonads; the deposit does not say so, so the pairing is by group until the methods confirm it."
 
-# One entry per design factor; factor_standardized is a stressor.yaml term.
-factors: []
+factors:
+  - factor_id: ploidy
+    factor_original: "ploidy class from the run label: 2n (diploid), 3na and 3nb (triploid females alpha and beta, and triploid males alpha), 3n (HPM triploids)"
+    factor_standardized: genotype_or_population
+    levels: ["2n", "3na", "3nb", "3n"]
+    reference_level: "2n"
+  - factor_id: sex
+    factor_original: "sex from the run label: F, M, HPM (hermaphrodite, predominantly male)"
+    factor_standardized: sex
+    levels: [F, M, HPM]
+    reference_level: F
 
-goals: []
+goals: [1, 2]
 
 data_availability:
-  raw_data_available: null
-  fastq_size_gb: null
+  raw_data_available: true
+  fastq_size_gb: 93.6
   published_dml_dmr_tables: null
-  access_notes: null
+  access_notes: "Raw paired FASTQ public in SRA/ENA under PRJNA684407. Paper is closed access (not in PMC); only the abstract was read at registration, so whether DMR tables are published is unknown."
 
-quality_flags: []        # quality_flags.yaml
-limitations: null
+quality_flags:
+  - confounded_design
+
+limitations: >
+  (1) Six groups of three, not a crossed design: females are diploid, triploid
+  alpha or triploid beta; males are diploid or triploid alpha; HPM triploids
+  are hermaphrodites, mostly male. There are no beta males, so sex and
+  ploidy class cannot be separated in full. (2) Alpha and beta are the
+  paper's fertile and infertile triploid types; which is which is not in the
+  deposit or the abstract. (3) The design is read from run labels
+  (library_name), which name sex and ploidy class; the BioSample attributes
+  carry them only in free-text isolate names. (4) The RNA-seq shares the
+  sample codes but not the BioSamples, so same animals is not yet confirmed.
 
 provenance:
   registered_by: "Steven Roberts"
   date_registered: "2026-12-18"
-  curation_notes: null
-  source_links: []
+  curation_notes: >
+    Claimed for klone with `whale start-study --accession PRJNA684407
+    --study-id OUC2023_TRIPLOID_GONAD_WGBS --profile klone`. Sample sheet from
+    ENA with `whale fetch-samplesheet --bioproject PRJNA684407 --label-field
+    library_name --label-pattern
+    '^(?P<sex>F|M|HPM)-(?P<ploidy>2n|3na|3nb|3n)-(?P<replicate>[0-9])$'
+    --condition-attribute sex --condition-attribute ploidy --attribute
+    replicate --attribute tissue`: 18 runs, 6 groups of 3. Registered from the
+    deposit and the PubMed abstract (PMID 35041105); the paper's methods are
+    still to be read.
+  source_links:
+    - "https://doi.org/10.1007/s10126-021-10083-y"
+    - "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA684407"
+    - "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA690125"
