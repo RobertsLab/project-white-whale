@@ -3,12 +3,12 @@
 study_id: OUC2023_TRIPLOID_GONAD_WGBS
 accession: PRJNA684407
 part: null
-stage: fastq_staged
+stage: summarized
 profile: klone
 machine: klone
 claimed_by: Steven Roberts
 claimed_on: '2026-12-18'
-nextflow_run: null
+nextflow_run: deadly_torricelli
 notes: null
 history:
 - stage: claimed
@@ -23,3 +23,19 @@ history:
   date: '2026-12-18'
   machine: klone
   note: 36 files, 139.4 GB, MD5 verified
+- stage: aligned
+  date: '2026-12-18'
+  machine: klone
+  note: 18 libraries aligned; median mapping 54.65%
+- stage: called
+  date: '2026-12-18'
+  machine: klone
+  note: CpG calls for 18 libraries (run deadly_torricelli)
+- stage: qc_passed
+  date: '2026-12-18'
+  machine: klone
+  note: 18 of 18 libraries pass the QC gate
+- stage: summarized
+  date: '2026-12-18'
+  machine: klone
+  note: summaries committed; 216 files on gannet
