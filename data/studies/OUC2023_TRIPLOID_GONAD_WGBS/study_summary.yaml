@@ -1,0 +1,187 @@
+# Written by `whale record-run` from this study's qc_summary.tsv; read by the dashboard.
+study_id: OUC2023_TRIPLOID_GONAD_WGBS
+part: null
+generated_on: '2026-12-18'
+nextflow_run: deadly_torricelli
+commit: f6f5fa77a81a5ce437b31bbc112f3304d41be7ea
+genome_assembly: GCF_963853765.1
+chemistry: wgbs
+snp_mask:
+  mask_id: GCF_963853765.1.snpmask.v1
+  sha256: 3d59a6b3008b1dcddb227323ab8438f88c65a39602e3d1c40d64220a4d7d8895
+  cpgs_masked: 628253
+libraries: 18
+passed: 18
+failed: []
+qc:
+  mapping_pct:
+    n: 18
+    median: 54.65
+    mean: 54.84
+    min: 52.6
+    max: 58.2
+    sd: 1.39
+  duplication_pct:
+    n: 18
+    median: 19.05
+    mean: 20.48
+    min: 15.04
+    max: 45.96
+    sd: 7.09
+  conversion_pct:
+    n: 18
+    median: 99.52
+    mean: 99.51
+    min: 99.3
+    max: 99.66
+    sd: 0.1
+  cpgs_5x:
+    n: 18
+    median: 7988940.5
+    mean: 7846388.22
+    min: 5720410.0
+    max: 8451181.0
+    sd: 577205.55
+  mean_depth:
+    n: 18
+    median: 12.95
+    mean: 12.69
+    min: 7.97
+    max: 16.08
+    sd: 1.58
+cpg_methylation_pct:
+  n: 18
+  median: 13.45
+  mean: 13.32
+  min: 11.79
+  max: 15.23
+  sd: 0.96
+by_factor:
+- factor_id: ploidy
+  column: ploidy
+  reference_level: 2n
+  levels:
+  - level: 2n
+    n: 6
+    median: 13.61
+    mean: 13.38
+    min: 11.79
+    max: 14.21
+    sd: 0.86
+  - level: 3na
+    n: 6
+    median: 13.7
+    mean: 13.85
+    min: 12.71
+    max: 15.23
+    sd: 0.97
+  - level: 3nb
+    n: 3
+    median: 12.24
+    mean: 12.19
+    min: 12.02
+    max: 12.3
+    sd: 0.15
+  - level: 3n
+    n: 3
+    median: 13.61
+    mean: 13.28
+    min: 12.28
+    max: 13.95
+    sd: 0.88
+- factor_id: sex
+  column: sex
+  reference_level: F
+  levels:
+  - level: F
+    n: 9
+    median: 12.71
+    mean: 12.69
+    min: 11.79
+    max: 13.61
+    sd: 0.64
+  - level: M
+    n: 6
+    median: 14.15
+    mean: 14.28
+    min: 13.6
+    max: 15.23
+    sd: 0.57
+  - level: HPM
+    n: 3
+    median: 13.61
+    mean: 13.28
+    min: 12.28
+    max: 13.95
+    sd: 0.88
+by_condition:
+- condition: F_2n
+  n: 3
+  median: 13.15
+  mean: 12.85
+  min: 11.79
+  max: 13.61
+  sd: 0.95
+- condition: F_3na
+  n: 3
+  median: 13.11
+  mean: 13.04
+  min: 12.71
+  max: 13.31
+  sd: 0.31
+- condition: F_3nb
+  n: 3
+  median: 12.24
+  mean: 12.19
+  min: 12.02
+  max: 12.3
+  sd: 0.15
+- condition: HPM_3n
+  n: 3
+  median: 13.61
+  mean: 13.28
+  min: 12.28
+  max: 13.95
+  sd: 0.88
+- condition: M_2n
+  n: 3
+  median: 13.95
+  mean: 13.92
+  min: 13.6
+  max: 14.21
+  sd: 0.31
+- condition: M_3na
+  n: 3
+  median: 14.62
+  mean: 14.65
+  min: 14.1
+  max: 15.23
+  sd: 0.57
+genes:
+  universe: 33331
+  min_cpgs: 5
+  gene_body:
+    covered_in_all: 30947
+    meth_pct:
+      n: 30947
+      median: 3.34
+      mean: 20.2
+      min: 0.0
+      max: 92.09
+      sd: 26.24
+    methylated_ge_50pct: 6747
+  promoter:
+    covered_in_all: 28399
+    meth_pct:
+      n: 28399
+      median: 0.57
+      mean: 5.7
+      min: 0.0
+      max: 94.09
+      sd: 13.12
+    methylated_ge_50pct: 769
+methylomes:
+  files: 216
+  bytes: 1435594588
+  on_data_host: true
+  url: https://gannet.fish.washington.edu/v1_web/project-white-whale/methylomes/OUC2023_TRIPLOID_GONAD_WGBS/

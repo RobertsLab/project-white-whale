@@ -1,0 +1,41 @@
+# Processing status of this study on its claim branch. Update with
+# `whale set-status --stage <stage>`; read by `whale claims`.
+study_id: OUC2023_TRIPLOID_GONAD_WGBS
+accession: PRJNA684407
+part: null
+stage: summarized
+profile: klone
+machine: klone
+claimed_by: Steven Roberts
+claimed_on: '2026-12-18'
+nextflow_run: deadly_torricelli
+notes: null
+history:
+- stage: claimed
+  date: '2026-12-18'
+  machine: klone
+  note: null
+- stage: registered
+  date: '2026-12-18'
+  machine: klone
+  note: null
+- stage: fastq_staged
+  date: '2026-12-18'
+  machine: klone
+  note: 36 files, 139.4 GB, MD5 verified
+- stage: aligned
+  date: '2026-12-18'
+  machine: klone
+  note: 18 libraries aligned; median mapping 54.65%
+- stage: called
+  date: '2026-12-18'
+  machine: klone
+  note: CpG calls for 18 libraries (run deadly_torricelli)
+- stage: qc_passed
+  date: '2026-12-18'
+  machine: klone
+  note: 18 of 18 libraries pass the QC gate
+- stage: summarized
+  date: '2026-12-18'
+  machine: klone
+  note: summaries committed; 216 files on gannet

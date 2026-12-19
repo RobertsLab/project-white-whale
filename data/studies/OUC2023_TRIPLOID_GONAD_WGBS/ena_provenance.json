@@ -1,0 +1,79 @@
+{
+  "study_id": "OUC2023_TRIPLOID_GONAD_WGBS",
+  "bioproject": "PRJNA684407",
+  "date_generated": "2026-12-18",
+  "generated_by": "whale fetch-samplesheet (src/whale/ena.py)",
+  "queries": {
+    "run_report": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA684407&result=read_run&fields=run_accession%2Csample_accession%2Csample_alias%2Cexperiment_accession%2Cexperiment_title%2Clibrary_name%2Clibrary_strategy%2Clibrary_layout%2Clibrary_selection%2Cinstrument_model%2Cscientific_name%2Ctax_id%2Cread_count%2Cbase_count%2Cfastq_ftp%2Cfastq_md5%2Cfastq_bytes%2Csubmitted_ftp%2Csubmitted_md5%2Csubmitted_bytes%2Csubmitted_format&format=tsv",
+    "sample_xml": "https://www.ebi.ac.uk/ena/browser/api/xml/<sample_accessions>"
+  },
+  "condition_attributes": [
+    "sex",
+    "ploidy"
+  ],
+  "library_strategies_kept": [
+    "Bisulfite-Seq"
+  ],
+  "runs_by_strategy_in_project": {
+    "Bisulfite-Seq": 18
+  },
+  "n_runs": 18,
+  "n_libraries": 18,
+  "n_biosamples": 18,
+  "library_layouts": [
+    "PAIRED"
+  ],
+  "instrument_models": [
+    "Illumina HiSeq 2500"
+  ],
+  "group_sizes_runs": {
+    "F_2n": 3,
+    "F_3na": 3,
+    "F_3nb": 3,
+    "HPM_3n": 3,
+    "M_2n": 3,
+    "M_3na": 3
+  },
+  "group_sizes_libraries": {
+    "F_2n": 3,
+    "F_3na": 3,
+    "F_3nb": 3,
+    "HPM_3n": 3,
+    "M_2n": 3,
+    "M_3na": 3
+  },
+  "min_group_libraries": 3,
+  "total_fastq_bytes": 93614364801,
+  "fastq_sources": {
+    "fastq_ftp": 18,
+    "submitted_ftp": 0
+  },
+  "outputs": {
+    "data/studies/OUC2023_TRIPLOID_GONAD_WGBS/samplesheet.tsv": "7bc104f4485ec3e2173c06e9621b0857c131e5b71be845ee113cd0455c409c45",
+    "data/studies/OUC2023_TRIPLOID_GONAD_WGBS/fastq_manifest.tsv": "daad7226943c686da53fd91761a19bdc7913396177dc6dc2427883dfa1c6ce5c"
+  },
+  "run_labels": {
+    "field": "library_name",
+    "pattern": "^(?P<sex>F|M|HPM)-(?P<ploidy>2n|3na|3nb|3n)-(?P<replicate>[0-9])$",
+    "labels": {
+      "SRR24489017": "M-2n-1",
+      "SRR24489018": "F-3nb-3",
+      "SRR24489019": "F-3nb-2",
+      "SRR24489020": "F-3nb-1",
+      "SRR24489021": "F-3na-3",
+      "SRR24489022": "F-3na-2",
+      "SRR24489023": "F-3na-1",
+      "SRR24489024": "F-2n-3",
+      "SRR24489025": "HPM-3n-3",
+      "SRR24489026": "HPM-3n-2",
+      "SRR24489027": "HPM-3n-1",
+      "SRR24489028": "M-3na-3",
+      "SRR24489029": "M-3na-2",
+      "SRR24489030": "M-3na-1",
+      "SRR24489031": "M-2n-3",
+      "SRR24489032": "M-2n-2",
+      "SRR24489033": "F-2n-2",
+      "SRR24489034": "F-2n-1"
+    }
+  }
+}
